@@ -1,0 +1,13 @@
+﻿{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://toweloffice.org/schemas/metadata.schema.json",
+  "title": "TowelOffice Metadata",
+  "type": "object",
+  "properties": {
+    "title": { "type": "string" },
+    "author": { "type": "string" },
+    "description": { "type": "string" },
+    "language": { "type": "string" }
+  },
+  "additionalProperties": true
+}

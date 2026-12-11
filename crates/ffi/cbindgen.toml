@@ -1,0 +1,13 @@
+﻿language = "C"
+pragma_once = true
+include_version = true
+cpp_compat = true
+usize_is_size_t = true
+documentation = true
+header = "/* TowelOffice FFI - generated header. Regenerate with cbindgen. */"
+
+[export]
+prefix = "Towel"
+
+[parse]
+parse_deps = false

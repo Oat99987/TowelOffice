@@ -1,0 +1,3 @@
+﻿name: TowelOffice
+main: installer/src/main.cpp
+lrelease: []

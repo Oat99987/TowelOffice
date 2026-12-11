@@ -1,0 +1,27 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/vnd.toweloffice.writer+zip">
+    <comment>TowelOffice Writer document</comment>
+    <glob pattern="*.twd"/>
+  </mime-type>
+  <mime-type type="application/vnd.toweloffice.spreadsheet+zip">
+    <comment>TowelOffice Spreadsheet document</comment>
+    <glob pattern="*.tws"/>
+  </mime-type>
+  <mime-type type="application/vnd.toweloffice.slideshow+zip">
+    <comment>TowelOffice Slideshow document</comment>
+    <glob pattern="*.twl"/>
+  </mime-type>
+  <mime-type type="application/vnd.toweloffice.desktop_publishing+zip">
+    <comment>TowelOffice Desktop Publishing document</comment>
+    <glob pattern="*.twp"/>
+  </mime-type>
+  <mime-type type="application/vnd.toweloffice.vector+zip">
+    <comment>TowelOffice Vector document</comment>
+    <glob pattern="*.twv"/>
+  </mime-type>
+  <mime-type type="application/vnd.toweloffice.database+zip">
+    <comment>TowelOffice Database document</comment>
+    <glob pattern="*.twdb"/>
+  </mime-type>
+</mime-info>

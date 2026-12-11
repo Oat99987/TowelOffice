@@ -1,0 +1,26 @@
+﻿[package]
+name = "toweloffice-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+toweloffice-core = { path = "../../crates/core" }
+
+[[bin]]
+name = "fuzz_container"
+path = "fuzz_targets/fuzz_container.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_manifest"
+path = "fuzz_targets/fuzz_manifest.rs"
+test = false
+doc = false
+bench = false

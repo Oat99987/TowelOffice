@@ -1,0 +1,11 @@
+﻿[Desktop Entry]
+Type=Application
+Name=TowelOffice
+GenericName=Office Suite
+Comment=Free, open source, offline desktop office suite
+Exec=towel-launcher %F
+Icon=toweloffice
+Terminal=false
+Categories=Office;
+StartupNotify=true
+MimeType=application/vnd.toweloffice.writer+zip;application/vnd.toweloffice.spreadsheet+zip;application/vnd.toweloffice.slideshow+zip;application/vnd.toweloffice.desktop_publishing+zip;application/vnd.toweloffice.vector+zip;application/vnd.toweloffice.database+zip;application/vnd.oasis.opendocument.text;application/vnd.openxmlformats-officedocument.wordprocessingml.document;

@@ -1,0 +1,9 @@
+﻿name: "TowelOffice"
+description: "Free, open source, offline desktop office suite"
+default_provider: "github_releases"
+installer_capabilities:
+  - download_selected_components
+  - verify_checksums
+  - verify_signatures_when_available
+  - resume_downloads
+  - rollback_on_failure

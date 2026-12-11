@@ -1,0 +1,75 @@
+﻿name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows release
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install cbindgen
+        run: cargo install cbindgen --locked --version 0.27.0
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.7.2'
+          host: 'windows'
+          target: 'desktop'
+          arch: 'win64_msvc2019_64'
+      - name: Setup MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+      - name: Build
+        shell: pwsh
+        run: ./scripts/windows/build.ps1 -Configuration Release -QtDir $env:QT_ROOT_DIR
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: toweloffice-windows
+          path: dist/packages/*
+
+  linux:
+    name: Linux release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install cbindgen
+        run: cargo install cbindgen --locked --version 0.27.0
+      - name: Install deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build qt6-base-dev qt6-svg-dev qt6-tools-dev
+      - name: Build
+        run: ./scripts/linux/build.sh --configuration Release --qt-dir /usr --skip-package
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: toweloffice-linux
+          path: dist/packages/*
+
+  publish:
+    name: Publish release
+    runs-on: ubuntu-latest
+    needs: [windows, linux]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist/packages
+          merge-multiple: true
+      - name: Create checksums
+        run: |
+          cd dist/packages
+          sha256sum * > SHA256SUMS.txt
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/packages/*
+          generate_release_notes: true

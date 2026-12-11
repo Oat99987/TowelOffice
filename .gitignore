@@ -1,0 +1,14 @@
+﻿/build/
+/dist/
+/target/
+**/target/
+**/CMakeUserPresets.json
+**/.DS_Store
+**/Thumbs.db
+*.user
+*.swp
+*.swo
+.vs/
+.vscode/
+.idea/
+*.log

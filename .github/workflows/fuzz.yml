@@ -1,0 +1,27 @@
+﻿name: Fuzz
+
+on:
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cargo-fuzz:
+    name: cargo-fuzz
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+      - name: Install cargo-fuzz
+        run: cargo install cargo-fuzz --locked
+      - name: Fuzz container (short)
+        run: cargo fuzz run fuzz_container -- -max_total_time=120
+        working-directory: tests/fuzz
+        continue-on-error: true
+      - name: Fuzz manifest (short)
+        run: cargo fuzz run fuzz_manifest -- -max_total_time=120
+        working-directory: tests/fuzz
+        continue-on-error: true

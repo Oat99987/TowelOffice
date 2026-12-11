@@ -1,0 +1,10 @@
+﻿/* TowelOffice theme tokens (v0.1.0 foundation) */
+@define-color to-bg #F6F7FB;
+@define-color to-surface #FFFFFF;
+@define-color to-surface-alt #F0F2F6;
+@define-color to-text #1F2937;
+@define-color to-muted #6B7280;
+@define-color to-accent #2F6FED;
+@define-color to-accent-hover #2559C7;
+@define-color to-border #D7DCE5;
+@define-color to-danger #C0353A;

@@ -1,0 +1,29 @@
+﻿[package]
+name = "toweloffice-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Core document, format, and storage logic for TowelOffice"
+
+[lib]
+name = "toweloffice_core"
+path = "src/lib.rs"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+quick-xml.workspace = true
+zip.workspace = true
+thiserror.workspace = true
+sha2.workspace = true
+hex.workspace = true
+rusqlite.workspace = true
+image.workspace = true
+ttf-parser.workspace = true
+rustybuzz.workspace = true
+
+[dev-dependencies]
+tempfile = "3.10"
