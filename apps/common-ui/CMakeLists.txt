@@ -2,12 +2,16 @@
   src/theme.cpp
   src/app_window.cpp
   src/ffi.cpp
+  src/icons.cpp
+  src/ribbon.cpp
   include/towelcommon/app_window.h
   include/towelcommon/canvas_doc_window.h
   include/towelcommon/simple_doc_window.h
   include/towelcommon/slideshow_doc_window.h
   include/towelcommon/recent_files.h
   include/towelcommon/theme.h
+  include/towelcommon/icons.h
+  include/towelcommon/ribbon.h
   include/towelcommon/ffi.h
 )
 

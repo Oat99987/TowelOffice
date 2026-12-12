@@ -1,5 +1,5 @@
 use quick_xml::events::Event;
-use quick_xml::Reader;
+use quick_xml::{Reader, XmlVersion};
 use std::io::{Cursor, Read, Write};
 use zip::write::SimpleFileOptions;
 
@@ -32,7 +32,7 @@ fn parse_odt_content(xml: &str) -> Result<WriterDocument> {
     loop {
         match reader.read_event_into(&mut buf) {
             Ok(Event::Start(e)) => {
-                let n = String::from_utf8_lossy(e.name().as_ref()).to_string();
+                let n = e.name().as_ref().to_string();
                 if n == "text:p" || n == "text:h" {
                     in_para = true;
                     cur_para = Some(Paragraph {
@@ -43,7 +43,7 @@ fn parse_odt_content(xml: &str) -> Result<WriterDocument> {
                 }
             }
             Ok(Event::End(e)) => {
-                let n = String::from_utf8_lossy(e.name().as_ref()).to_string();
+                let n = e.name().as_ref().to_string();
                 if n == "text:p" || n == "text:h" {
                     if let Some(mut p) = cur_para.take() {
                         if !cur_text.is_empty() {
@@ -66,7 +66,9 @@ fn parse_odt_content(xml: &str) -> Result<WriterDocument> {
             }
             Ok(Event::Text(t)) => {
                 if in_para {
-                    let s = t.unescape().unwrap_or_default().to_string();
+                    let s = quick_xml::escape::unescape(&t.xml_content(XmlVersion::Explicit1_0))
+                        .unwrap_or_default()
+                        .to_string();
                     cur_text.push_str(&s);
                 }
             }
@@ -156,7 +158,7 @@ fn parse_docx_document(xml: &str) -> Result<WriterDocument> {
     loop {
         match reader.read_event_into(&mut buf) {
             Ok(Event::Start(e) | Event::Empty(e)) => {
-                let n = String::from_utf8_lossy(e.name().as_ref()).to_string();
+                let n = e.name().as_ref().to_string();
                 match n.as_str() {
                     "w:p" => {
                         in_para = true;
@@ -173,7 +175,7 @@ fn parse_docx_document(xml: &str) -> Result<WriterDocument> {
                 }
             }
             Ok(Event::End(e)) => {
-                let n = String::from_utf8_lossy(e.name().as_ref()).to_string();
+                let n = e.name().as_ref().to_string();
                 match n.as_str() {
                     "w:p" => {
                         if let Some(mut p) = cur_para.take() {
@@ -202,7 +204,9 @@ fn parse_docx_document(xml: &str) -> Result<WriterDocument> {
             }
             Ok(Event::Text(t)) => {
                 if in_para && in_text {
-                    let s = t.unescape().unwrap_or_default().to_string();
+                    let s = quick_xml::escape::unescape(&t.xml_content(XmlVersion::Explicit1_0))
+                        .unwrap_or_default()
+                        .to_string();
                     cur_text.push_str(&s);
                 }
             }

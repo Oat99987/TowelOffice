@@ -1,4 +1,5 @@
 ﻿#include "towelcommon/app_window.h"
+#include "towelcommon/ribbon.h"
 #include "toweloffice.h"
 
 #include <QAction>
@@ -102,79 +103,91 @@ private:
 
     // ---------------------------------------------------------------- toolbar
     void buildToolbar() {
-        auto* tb = addToolBar(QStringLiteral("Main"));
-        tb->setMovable(false);
-        auto* aNew = tb->addAction(QStringLiteral("New"));
-        auto* aOpen = tb->addAction(QStringLiteral("Open"));
-        auto* aSave = tb->addAction(QStringLiteral("Save"));
-        auto* aSaveAs = tb->addAction(QStringLiteral("Save As"));
+        auto* ribbon = new towel::ui::Ribbon(this);
+        auto* home = ribbon->addPage(QStringLiteral("Home"));
+
+        auto* fileGroup = home->addGroup(QStringLiteral("File"));
+        auto* aNew = fileGroup->addAction(QStringLiteral("New"));
+        auto* aOpen = fileGroup->addAction(QStringLiteral("Open"));
+        auto* aSave = fileGroup->addAction(QStringLiteral("Save"));
+        auto* aSaveAs = fileGroup->addAction(QStringLiteral("Save As"));
         connect(aNew, &QAction::triggered, this, [this]() { newDoc(); });
         connect(aOpen, &QAction::triggered, this, [this]() { openDoc(); });
         connect(aSave, &QAction::triggered, this, [this]() { saveDoc(false); });
         connect(aSaveAs, &QAction::triggered, this, [this]() { saveDoc(true); });
-        tb->addSeparator();
 
-        m_bold = tb->addAction(QStringLiteral("B"));
+        auto* fontGroup = home->addGroup(QStringLiteral("Font"));
+        m_bold = fontGroup->addAction(QStringLiteral("B"));
         m_bold->setCheckable(true);
         m_bold->setToolTip(QStringLiteral("Bold (Ctrl+B)"));
-        m_italic = tb->addAction(QStringLiteral("I"));
+        m_italic = fontGroup->addAction(QStringLiteral("I"));
         m_italic->setCheckable(true);
         m_italic->setToolTip(QStringLiteral("Italic (Ctrl+I)"));
-        m_underline = tb->addAction(QStringLiteral("U"));
+        m_underline = fontGroup->addAction(QStringLiteral("U"));
         m_underline->setCheckable(true);
         m_underline->setToolTip(QStringLiteral("Underline (Ctrl+U)"));
         connect(m_bold, &QAction::triggered, this, [this](bool on) { setBold(on); });
         connect(m_italic, &QAction::triggered, this, [this](bool on) { setItalic(on); });
         connect(m_underline, &QAction::triggered, this, [this](bool on) { setUnderline(on); });
 
-        m_size = new QComboBox(tb);
+        m_size = new QComboBox(fontGroup);
         for (int s : {8, 9, 10, 11, 12, 14, 16, 18, 22, 26, 32, 48}) m_size->addItem(QString::number(s), s);
         m_size->setCurrentText(QStringLiteral("11"));
         m_size->setToolTip(QStringLiteral("Font size"));
-        tb->addWidget(m_size);
+        m_size->setMinimumWidth(64);
+        fontGroup->addWidget(m_size);
         connect(m_size, &QComboBox::textActivated, this, [this](const QString& text) {
             bool ok = false; const int pt = text.toInt(&ok);
             if (ok && m_edit) { QTextCharFormat fmt; fmt.setFontPointSize(pt); mergeFormat(fmt); }
         });
 
-        tb->addSeparator();
-        m_alignLeft = tb->addAction(QStringLiteral("Left"));
-        m_alignCenter = tb->addAction(QStringLiteral("Center"));
-        m_alignRight = tb->addAction(QStringLiteral("Right"));
+        auto* paragraphGroup = home->addGroup(QStringLiteral("Paragraph"));
+        m_alignLeft = paragraphGroup->addAction(QStringLiteral("Left"));
+        m_alignCenter = paragraphGroup->addAction(QStringLiteral("Center"));
+        m_alignRight = paragraphGroup->addAction(QStringLiteral("Right"));
         m_alignLeft->setCheckable(true);
         m_alignCenter->setCheckable(true);
         m_alignRight->setCheckable(true);
+        m_bullets = paragraphGroup->addAction(QStringLiteral("Bullets"));
+        m_bullets->setCheckable(true);
         connect(m_alignLeft, &QAction::triggered, this, [this]() { align(Qt::AlignLeft); });
         connect(m_alignCenter, &QAction::triggered, this, [this]() { align(Qt::AlignHCenter); });
         connect(m_alignRight, &QAction::triggered, this, [this]() { align(Qt::AlignRight); });
-
-        m_bullets = tb->addAction(QStringLiteral("Bullets"));
-        m_bullets->setCheckable(true);
         connect(m_bullets, &QAction::triggered, this, [this](bool on) { toggleBullets(on); });
 
-        tb->addSeparator();
-        auto* aTable = tb->addAction(QStringLiteral("Table"));
-        auto* aImage = tb->addAction(QStringLiteral("Image"));
-        auto* aFind = tb->addAction(QStringLiteral("Find/Replace"));
-        auto* aSpell = tb->addAction(QStringLiteral("Spell Check"));
-        connect(aTable, &QAction::triggered, this, [this]() { insertTable(); });
-        connect(aImage, &QAction::triggered, this, [this]() { insertImage(); });
+        auto* editingGroup = home->addGroup(QStringLiteral("Editing"));
+        auto* aFind = editingGroup->addAction(QStringLiteral("Find/Replace"));
+        auto* aSpell = editingGroup->addAction(QStringLiteral("Spell Check"));
         connect(aFind, &QAction::triggered, this, [this]() { showFindReplace(); });
         connect(aSpell, &QAction::triggered, this, [this]() { spellCheck(); });
 
-        tb->addSeparator();
-        auto* aImportDocx = tb->addAction(QStringLiteral("Import DOCX"));
-        auto* aImportOdt = tb->addAction(QStringLiteral("Import ODT"));
-        auto* aExportDocx = tb->addAction(QStringLiteral("Export DOCX"));
-        auto* aExportOdt = tb->addAction(QStringLiteral("Export ODT"));
-        auto* aExportPdf = tb->addAction(QStringLiteral("Export PDF"));
-        auto* aPrint = tb->addAction(QStringLiteral("Print"));
+        auto* insert = ribbon->addPage(QStringLiteral("Insert"));
+        auto* insertGroup = insert->addGroup(QStringLiteral("Objects"));
+        auto* aTable = insertGroup->addAction(QStringLiteral("Table"));
+        auto* aImage = insertGroup->addAction(QStringLiteral("Image"));
+        connect(aTable, &QAction::triggered, this, [this]() { insertTable(); });
+        connect(aImage, &QAction::triggered, this, [this]() { insertImage(); });
+
+        auto* exporter = ribbon->addPage(QStringLiteral("Export"));
+        auto* importGroup = exporter->addGroup(QStringLiteral("Import"));
+        auto* aImportDocx = importGroup->addAction(QStringLiteral("Import DOCX"));
+        auto* aImportOdt = importGroup->addAction(QStringLiteral("Import ODT"));
         connect(aImportDocx, &QAction::triggered, this, [this]() { importDocx(); });
         connect(aImportOdt, &QAction::triggered, this, [this]() { importOdt(); });
+
+        auto* exportGroup = exporter->addGroup(QStringLiteral("Export"));
+        auto* aExportDocx = exportGroup->addAction(QStringLiteral("Export DOCX"));
+        auto* aExportOdt = exportGroup->addAction(QStringLiteral("Export ODT"));
+        auto* aExportPdf = exportGroup->addAction(QStringLiteral("Export PDF"));
         connect(aExportDocx, &QAction::triggered, this, [this]() { exportDocx(); });
         connect(aExportOdt, &QAction::triggered, this, [this]() { exportOdt(); });
         connect(aExportPdf, &QAction::triggered, this, [this]() { exportPdf(); });
+
+        auto* outputGroup = exporter->addGroup(QStringLiteral("Output"));
+        auto* aPrint = outputGroup->addAction(QStringLiteral("Print"));
         connect(aPrint, &QAction::triggered, this, [this]() { printDoc(); });
+
+        setMenuWidget(ribbon);
     }
 
     void mergeFormat(const QTextCharFormat& fmt) {

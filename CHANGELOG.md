@@ -43,3 +43,17 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 - Cleaned clippy pedantic findings across the Rust core and FFI and verified
   fmt/clippy/test, the full Qt build, and the C++ smoke test with GCC 16.2 +
   Qt 6.12 (MinGW) and Rust 1.100 GNU.
+- Added a shared tabbed `Ribbon` widget with generated flat command icons and
+  applied it to Writer, Spreadsheet, Database, Slideshow, Vector, and Desktop
+  Publishing; redesigned the Launcher with app cards and a recent-documents
+  panel. The theme is now a flat, light/dark Office-style palette.
+- Added `scripts/windows/build-mingw.sh`, a one-command MSYS2 build that stages
+  the FFI DLL, Qt plugins, and MinGW runtime DLLs into a runnable portable tree
+  and produces a portable zip with `SHA256SUMS.txt`.
+- Updated the Rust dependency set to clear `cargo-deny` advisories: `zip` 9.9,
+  `rusqlite` 0.44 (bundled SQLite), `quick-xml` 0.42, and `skrifa` replacing the
+  unmaintained `ttf-parser`; removed unused `rustybuzz`/`cbindgen` build deps
+  and pinned the FFI/spec path dependencies.
+- Fixed MSVC `/W4 /WX` C4458 in the installer, mapped the deprecated
+  `cargo-deny` keys, and silenced GCC `-Wfloat-conversion` in the icon
+  renderer.

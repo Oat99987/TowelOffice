@@ -1,6 +1,7 @@
 #pragma once
 
 #include "towelcommon/app_window.h"
+#include "towelcommon/ribbon.h"
 #include "toweloffice.h"
 
 #include <QAction>
@@ -118,21 +119,30 @@ private:
     QAction* m_actText = nullptr;
 
     void buildUi() {
-        auto* tb = addToolBar(QStringLiteral("Main"));
-        tb->setMovable(false);
-        auto* aNew = tb->addAction(QStringLiteral("New"));
-        auto* aOpen = tb->addAction(QStringLiteral("Open"));
-        auto* aSave = tb->addAction(QStringLiteral("Save"));
-        auto* aSaveAs = tb->addAction(QStringLiteral("Save As"));
+        auto* ribbon = new towel::ui::Ribbon(this);
+        auto* home = ribbon->addPage(QStringLiteral("Home"));
+        auto* fileGroup = home->addGroup(QStringLiteral("File"));
+        auto* aNew = fileGroup->addAction(QStringLiteral("New"));
+        auto* aOpen = fileGroup->addAction(QStringLiteral("Open"));
+        auto* aSave = fileGroup->addAction(QStringLiteral("Save"));
+        auto* aSaveAs = fileGroup->addAction(QStringLiteral("Save As"));
         connect(aNew, &QAction::triggered, this, [this]() { newDoc(); });
         connect(aOpen, &QAction::triggered, this, [this]() { openDoc(); });
         connect(aSave, &QAction::triggered, this, [this]() { saveDoc(false); });
         connect(aSaveAs, &QAction::triggered, this, [this]() { saveDoc(true); });
-        tb->addSeparator();
-        m_actSelect = tb->addAction(QStringLiteral("Select"));
-        m_actRect = tb->addAction(QStringLiteral("Rectangle"));
-        m_actEllipse = tb->addAction(QStringLiteral("Ellipse"));
-        m_actText = tb->addAction(QStringLiteral("Text"));
+
+        auto* outputGroup = home->addGroup(QStringLiteral("Output"));
+        auto* aPdf = outputGroup->addAction(QStringLiteral("Export PDF"));
+        auto* aPrint = outputGroup->addAction(QStringLiteral("Print"));
+        connect(aPdf, &QAction::triggered, this, [this]() { exportPdf(); });
+        connect(aPrint, &QAction::triggered, this, [this]() { printDoc(); });
+
+        auto* insert = ribbon->addPage(QStringLiteral("Insert"));
+        auto* toolsGroup = insert->addGroup(QStringLiteral("Tools"));
+        m_actSelect = toolsGroup->addAction(QStringLiteral("Select"));
+        m_actRect = toolsGroup->addAction(QStringLiteral("Rectangle"));
+        m_actEllipse = toolsGroup->addAction(QStringLiteral("Ellipse"));
+        m_actText = toolsGroup->addAction(QStringLiteral("Text"));
         m_actSelect->setCheckable(true);
         m_actRect->setCheckable(true);
         m_actEllipse->setCheckable(true);
@@ -142,13 +152,12 @@ private:
         connect(m_actRect, &QAction::triggered, this, [this]() { setTool(Tool::Rect); });
         connect(m_actEllipse, &QAction::triggered, this, [this]() { setTool(Tool::Ellipse); });
         connect(m_actText, &QAction::triggered, this, [this]() { setTool(Tool::Text); });
-        auto* aDelete = tb->addAction(QStringLiteral("Delete"));
+
+        auto* editGroup = insert->addGroup(QStringLiteral("Edit"));
+        auto* aDelete = editGroup->addAction(QStringLiteral("Delete"));
         connect(aDelete, &QAction::triggered, this, [this]() { deleteSelected(); });
-        tb->addSeparator();
-        auto* aPdf = tb->addAction(QStringLiteral("Export PDF"));
-        auto* aPrint = tb->addAction(QStringLiteral("Print"));
-        connect(aPdf, &QAction::triggered, this, [this]() { exportPdf(); });
-        connect(aPrint, &QAction::triggered, this, [this]() { printDoc(); });
+
+        setMenuWidget(ribbon);
 
         auto* central = new QWidget(this);
         auto* layout = new QVBoxLayout(central);

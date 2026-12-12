@@ -37,7 +37,7 @@ jobs:
         shell: bash
         run: |
           cbindgen --config crates/ffi/cbindgen.toml --crate toweloffice-ffi --output /tmp/toweloffice.generated.h
-          diff -u crates/ffi/include/toweloffice.h /tmp/toweloffice.generated.h
+          diff -u --strip-trailing-cr crates/ffi/include/toweloffice.h /tmp/toweloffice.generated.h
       - name: cargo-deny
         uses: EmbarkStudios/cargo-deny-action@v2
         with:

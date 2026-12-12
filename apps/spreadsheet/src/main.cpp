@@ -1,4 +1,5 @@
 ﻿#include "towelcommon/app_window.h"
+#include "towelcommon/ribbon.h"
 #include "toweloffice.h"
 
 #include <QAction>
@@ -43,33 +44,43 @@ static QString lastErr() {
 class SpreadsheetWindow : public towel::ui::AppWindow {
 public:
     SpreadsheetWindow() : towel::ui::AppWindow(QStringLiteral("Spreadsheet")) {
-        auto* tb = addToolBar(QStringLiteral("Main"));
-        tb->setMovable(false);
-        auto* aNew = tb->addAction(QStringLiteral("New"));
-        auto* aOpen = tb->addAction(QStringLiteral("Open"));
-        auto* aSave = tb->addAction(QStringLiteral("Save"));
-        auto* aSaveAs = tb->addAction(QStringLiteral("Save As"));
-        tb->addSeparator();
-        auto* aImportCsv = tb->addAction(QStringLiteral("Import CSV"));
-        auto* aImportXlsx = tb->addAction(QStringLiteral("Import XLSX"));
-        auto* aImportOds = tb->addAction(QStringLiteral("Import ODS"));
-        auto* aExportCsv = tb->addAction(QStringLiteral("Export CSV"));
-        auto* aExportXlsx = tb->addAction(QStringLiteral("Export XLSX"));
-        auto* aExportOds = tb->addAction(QStringLiteral("Export ODS"));
-        auto* aExportPdf = tb->addAction(QStringLiteral("Export PDF"));
-        auto* aPrint = tb->addAction(QStringLiteral("Print"));
+        auto* ribbon = new towel::ui::Ribbon(this);
+        auto* home = ribbon->addPage(QStringLiteral("Home"));
+        auto* fileGroup = home->addGroup(QStringLiteral("File"));
+        auto* aNew = fileGroup->addAction(QStringLiteral("New"));
+        auto* aOpen = fileGroup->addAction(QStringLiteral("Open"));
+        auto* aSave = fileGroup->addAction(QStringLiteral("Save"));
+        auto* aSaveAs = fileGroup->addAction(QStringLiteral("Save As"));
         connect(aNew, &QAction::triggered, this, [this]() { newDoc(); });
         connect(aOpen, &QAction::triggered, this, [this]() { openDoc(); });
         connect(aSave, &QAction::triggered, this, [this]() { saveDoc(false); });
         connect(aSaveAs, &QAction::triggered, this, [this]() { saveDoc(true); });
+
+        auto* data = ribbon->addPage(QStringLiteral("Data"));
+        auto* importGroup = data->addGroup(QStringLiteral("Import"));
+        auto* aImportCsv = importGroup->addAction(QStringLiteral("Import CSV"));
+        auto* aImportXlsx = importGroup->addAction(QStringLiteral("Import XLSX"));
+        auto* aImportOds = importGroup->addAction(QStringLiteral("Import ODS"));
         connect(aImportCsv, &QAction::triggered, this, [this]() { importCsv(); });
         connect(aImportXlsx, &QAction::triggered, this, [this]() { importXlsx(); });
         connect(aImportOds, &QAction::triggered, this, [this]() { importOds(); });
+
+        auto* exportGroup = data->addGroup(QStringLiteral("Export"));
+        auto* aExportCsv = exportGroup->addAction(QStringLiteral("Export CSV"));
+        auto* aExportXlsx = exportGroup->addAction(QStringLiteral("Export XLSX"));
+        auto* aExportOds = exportGroup->addAction(QStringLiteral("Export ODS"));
         connect(aExportCsv, &QAction::triggered, this, [this]() { exportCsv(); });
         connect(aExportXlsx, &QAction::triggered, this, [this]() { exportXlsx(); });
         connect(aExportOds, &QAction::triggered, this, [this]() { exportOds(); });
+
+        auto* output = ribbon->addPage(QStringLiteral("Output"));
+        auto* outputGroup = output->addGroup(QStringLiteral("Print"));
+        auto* aExportPdf = outputGroup->addAction(QStringLiteral("Export PDF"));
+        auto* aPrint = outputGroup->addAction(QStringLiteral("Print"));
         connect(aExportPdf, &QAction::triggered, this, [this]() { exportPdf(); });
         connect(aPrint, &QAction::triggered, this, [this]() { printDoc(); });
+
+        setMenuWidget(ribbon);
 
         auto* central = new QWidget(this);
         auto* layout = new QVBoxLayout(central);

@@ -56,6 +56,12 @@ Linux:
 ./scripts/linux/build.sh --qt-dir /opt/Qt/6.7.2/gcc_64
 ```
 
+Windows without Visual Studio (MSYS2 MinGW64 shell):
+
+```bash
+./scripts/windows/build-mingw.sh
+```
+
 ## License
 
 GPLv3. See [LICENSE](LICENSE).

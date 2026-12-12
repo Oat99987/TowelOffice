@@ -20,7 +20,8 @@ allow = [
   "BSL-1.0",
 ]
 confidence-threshold = 0.8
-unlicensed = "deny"
+# Keep the allow-list broad but quiet about licenses no current dependency uses.
+unused-allowed-license = "allow"
 
 [bans]
 multiple-versions = "warn"
@@ -28,10 +29,9 @@ wildcards = "deny"
 highlight = "all"
 
 [advisories]
-vulnerability = "deny"
-unmaintained = "warn"
-yanked = "warn"
-notice = "warn"
+# cargo-deny's defaults already deny known vulnerabilities and warn on
+# unmaintained/yanked crates; ignore entries can be added here with a reason.
+ignore = []
 
 [sources]
 unknown-registry = "warn"

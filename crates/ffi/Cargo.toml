@@ -13,8 +13,5 @@ name = "toweloffice_ffi"
 crate-type = ["cdylib", "staticlib"]
 
 [dependencies]
-toweloffice-core = { path = "../core" }
+toweloffice-core = { version = "0.1.0", path = "../core" }
 serde_json.workspace = true
-
-[build-dependencies]
-cbindgen = "0.27"

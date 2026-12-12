@@ -151,7 +151,7 @@ impl Package {
         // First entry must be mimetype, stored uncompressed.
         {
             let first = zip.by_index(0)?;
-            if first.name() != MIMETYPE_ENTRY {
+            if first.name()?.as_ref() != MIMETYPE_ENTRY {
                 return Err(CoreError::InvalidContainer(
                     "first entry must be 'mimetype'".to_string(),
                 ));
@@ -171,7 +171,7 @@ impl Package {
 
         for i in 0..zip.len() {
             let mut file = zip.by_index(i)?;
-            let name = file.name().to_string();
+            let name = file.name()?.to_string();
             validate_entry_name(&name)?;
 
             if file.is_dir() {

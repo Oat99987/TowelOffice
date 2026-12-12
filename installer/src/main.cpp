@@ -281,7 +281,7 @@ private:
         req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("TowelOffice-Installer/0.1"));
         QNetworkReply* reply = m_net.get(req);
         connect(reply, &QNetworkReply::finished, this, [this, reply]() {
-            const QByteArray data = reply->readAll();
+            const QByteArray payload = reply->readAll();
             const QNetworkReply::NetworkError error = reply->error();
             const QString errorString = reply->errorString();
             reply->deleteLater();
@@ -290,10 +290,10 @@ private:
                 return;
             }
             QJsonParseError parseError{};
-            const QJsonDocument doc = QJsonDocument::fromJson(data, &parseError);
+            const QJsonDocument doc = QJsonDocument::fromJson(payload, &parseError);
             if (parseError.error != QJsonParseError::NoError || !doc.isObject()) {
                 // Treat a non-JSON response as a direct package download.
-                installDirectPackage(data);
+                installDirectPackage(payload);
                 return;
             }
             const QJsonObject obj = doc.object();
@@ -344,7 +344,7 @@ private:
             }
         });
         connect(reply, &QNetworkReply::finished, this, [this, reply, current]() {
-            const QByteArray data = reply->readAll();
+            const QByteArray payload = reply->readAll();
             const QNetworkReply::NetworkError error = reply->error();
             const QString errorString = reply->errorString();
             reply->deleteLater();
@@ -353,7 +353,7 @@ private:
                 return;
             }
             if (!current.sha256.isEmpty()) {
-                const QString actual = QString::fromLatin1(QCryptographicHash::hash(data, QCryptographicHash::Sha256).toHex());
+                const QString actual = QString::fromLatin1(QCryptographicHash::hash(payload, QCryptographicHash::Sha256).toHex());
                 if (actual.compare(current.sha256, Qt::CaseInsensitive) != 0) {
                     fail(QStringLiteral("SHA-256 mismatch for %1.\nExpected: %2\nActual: %3")
                         .arg(current.name, current.sha256, actual));
@@ -369,7 +369,7 @@ private:
                 fail(QStringLiteral("Could not write %1: %2").arg(target, file.errorString()));
                 return;
             }
-            file.write(data);
+            file.write(payload);
             file.close();
             ++m_index;
             downloadNext();
@@ -435,7 +435,7 @@ private:
                 .arg(fileCount).arg(installDir, extra));
     }
 
-    void installDirectPackage(const QByteArray& data) {
+    void installDirectPackage(const QByteArray& bytes) {
         // A direct package download (no manifest). We can compute the checksum
         // but cannot verify it without an expected value.
         const QString installDir = m_pathEdit->text();
@@ -446,9 +446,9 @@ private:
             fail(QStringLiteral("Could not write file: %1").arg(file.errorString()));
             return;
         }
-        file.write(data);
+        file.write(bytes);
         file.close();
-        const QString sha = QString::fromLatin1(QCryptographicHash::hash(data, QCryptographicHash::Sha256).toHex());
+        const QString sha = QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex());
         m_progress->setValue(100);
         m_install->setEnabled(true);
         m_status->setText(QStringLiteral("Downloaded package. SHA-256: %1...").arg(sha.left(16)));

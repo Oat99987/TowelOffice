@@ -1,5 +1,6 @@
 ﻿#include "towelcommon/app_window.h"
 #include "towelcommon/ffi.h"
+#include "towelcommon/ribbon.h"
 #include "toweloffice.h"
 
 #include <QAction>
@@ -71,26 +72,32 @@ private:
     bool m_dirty = false;
 
     void buildUi() {
-        auto* tb = addToolBar(QStringLiteral("Main"));
-        tb->setMovable(false);
-        auto* actNew = tb->addAction(QStringLiteral("New"));
-        auto* actOpen = tb->addAction(QStringLiteral("Open"));
-        auto* actSave = tb->addAction(QStringLiteral("Save"));
-        auto* actSaveAs = tb->addAction(QStringLiteral("Save As"));
-        tb->addSeparator();
-        auto* actRun = tb->addAction(QStringLiteral("Run SQL"));
-        auto* actSchema = tb->addAction(QStringLiteral("Refresh Schema"));
-        auto* actExportCsv = tb->addAction(QStringLiteral("Export CSV"));
-        auto* actImportCsv = tb->addAction(QStringLiteral("Import CSV"));
-
+        auto* ribbon = new towel::ui::Ribbon(this);
+        auto* home = ribbon->addPage(QStringLiteral("Home"));
+        auto* fileGroup = home->addGroup(QStringLiteral("File"));
+        auto* actNew = fileGroup->addAction(QStringLiteral("New"));
+        auto* actOpen = fileGroup->addAction(QStringLiteral("Open"));
+        auto* actSave = fileGroup->addAction(QStringLiteral("Save"));
+        auto* actSaveAs = fileGroup->addAction(QStringLiteral("Save As"));
         connect(actNew, &QAction::triggered, this, [this]() { newDatabase(); });
         connect(actOpen, &QAction::triggered, this, [this]() { openDatabase(); });
         connect(actSave, &QAction::triggered, this, [this]() { saveDatabase(); });
         connect(actSaveAs, &QAction::triggered, this, [this]() { saveDatabaseAs(); });
+
+        auto* data = ribbon->addPage(QStringLiteral("Data"));
+        auto* queryGroup = data->addGroup(QStringLiteral("Query"));
+        auto* actRun = queryGroup->addAction(QStringLiteral("Run SQL"));
+        auto* actSchema = queryGroup->addAction(QStringLiteral("Refresh Schema"));
         connect(actRun, &QAction::triggered, this, [this]() { runSql(); });
         connect(actSchema, &QAction::triggered, this, [this]() { refreshSchema(); });
+
+        auto* csvGroup = data->addGroup(QStringLiteral("CSV"));
+        auto* actExportCsv = csvGroup->addAction(QStringLiteral("Export CSV"));
+        auto* actImportCsv = csvGroup->addAction(QStringLiteral("Import CSV"));
         connect(actExportCsv, &QAction::triggered, this, [this]() { exportCsv(); });
         connect(actImportCsv, &QAction::triggered, this, [this]() { importCsv(); });
+
+        setMenuWidget(ribbon);
 
         auto* central = new QWidget(this);
         auto* root = new QVBoxLayout(central);

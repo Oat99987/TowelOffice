@@ -1,4 +1,5 @@
 ﻿#include "towelcommon/app_window.h"
+#include "towelcommon/ribbon.h"
 #include "toweloffice.h"
 
 #include <QAction>
@@ -35,20 +36,25 @@ class SimpleDocWindow : public towel::ui::AppWindow {
 public:
     SimpleDocWindow(const QString& app, const QString& kind, const QString& ext, const QString& filter)
         : towel::ui::AppWindow(app), m_kind(kind), m_ext(ext), m_filter(filter) {
-        auto* tb = addToolBar(QStringLiteral("Main")); tb->setMovable(false);
-        auto* aNew = tb->addAction(QStringLiteral("New"));
-        auto* aOpen = tb->addAction(QStringLiteral("Open"));
-        auto* aSave = tb->addAction(QStringLiteral("Save"));
-        auto* aSaveAs = tb->addAction(QStringLiteral("Save As"));
-        tb->addSeparator();
-        auto* aExportPdf = tb->addAction(QStringLiteral("Export PDF"));
-        auto* aPrint = tb->addAction(QStringLiteral("Print"));
+        auto* ribbon = new towel::ui::Ribbon(this);
+        auto* home = ribbon->addPage(QStringLiteral("Home"));
+        auto* fileGroup = home->addGroup(QStringLiteral("File"));
+        auto* aNew = fileGroup->addAction(QStringLiteral("New"));
+        auto* aOpen = fileGroup->addAction(QStringLiteral("Open"));
+        auto* aSave = fileGroup->addAction(QStringLiteral("Save"));
+        auto* aSaveAs = fileGroup->addAction(QStringLiteral("Save As"));
         connect(aNew, &QAction::triggered, this, [this]() { newDoc(); });
         connect(aOpen, &QAction::triggered, this, [this]() { openDoc(); });
         connect(aSave, &QAction::triggered, this, [this]() { saveDoc(false); });
         connect(aSaveAs, &QAction::triggered, this, [this]() { saveDoc(true); });
+
+        auto* outputGroup = home->addGroup(QStringLiteral("Output"));
+        auto* aExportPdf = outputGroup->addAction(QStringLiteral("Export PDF"));
+        auto* aPrint = outputGroup->addAction(QStringLiteral("Print"));
         connect(aExportPdf, &QAction::triggered, this, [this]() { exportPdf(); });
         connect(aPrint, &QAction::triggered, this, [this]() { printDoc(); });
+
+        setMenuWidget(ribbon);
         auto* central = new QWidget(this);
         auto* layout = new QVBoxLayout(central);
         auto* hint = new QLabel(QStringLiteral("Foundation editor: content is stored as JSON in the TowelOffice container. Full visual editing is built on this core."), central);

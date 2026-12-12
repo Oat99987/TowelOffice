@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 use std::io::{Cursor, Read, Write};
 
 use quick_xml::events::Event;
-use quick_xml::Reader;
+use quick_xml::{Reader, XmlVersion};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
@@ -374,11 +374,10 @@ fn xml_unescape(s: &str) -> String {
     out
 }
 
-fn attr_value(e: &quick_xml::events::BytesStart<'_>, key: &[u8]) -> Option<String> {
+fn attr_value(e: &quick_xml::events::BytesStart<'_>, key: &str) -> Option<String> {
     for attr in e.attributes().flatten() {
         if attr.key.as_ref() == key {
-            let raw = String::from_utf8_lossy(&attr.value);
-            return Some(xml_unescape(&raw));
+            return Some(xml_unescape(&attr.value));
         }
     }
     None
@@ -416,31 +415,34 @@ fn parse_shared_strings(xml: &str) -> Vec<String> {
     loop {
         match reader.read_event_into(&mut buf) {
             Ok(Event::Start(e)) => {
-                let name = e.name().as_ref().to_vec();
-                if name == b"si" {
+                let name = e.name().as_ref().to_string();
+                if name == "si" {
                     in_si = true;
                     current.clear();
-                } else if in_si && name == b"t" {
+                } else if in_si && name == "t" {
                     in_t = true;
                 }
             }
             Ok(Event::End(e)) => {
-                let name = e.name().as_ref().to_vec();
-                if name == b"si" {
+                let name = e.name().as_ref().to_string();
+                if name == "si" {
                     strings.push(current.clone());
                     current.clear();
                     in_si = false;
-                } else if name == b"t" {
+                } else if name == "t" {
                     in_t = false;
                 }
             }
             Ok(Event::Text(t)) => {
                 if in_t {
-                    current.push_str(&t.unescape().unwrap_or_default());
+                    current.push_str(
+                        &quick_xml::escape::unescape(&t.xml_content(XmlVersion::Explicit1_0))
+                            .unwrap_or_default(),
+                    );
                 }
             }
             Ok(Event::Empty(e)) => {
-                if in_si && e.name().as_ref() == b"t" {
+                if in_si && e.name().as_ref() == "t" {
                     // empty text node
                 }
             }
@@ -468,22 +470,22 @@ fn xlsx_sheet_cells(xml: &str, shared: &[String]) -> Vec<Cell> {
     loop {
         match reader.read_event_into(&mut buf) {
             Ok(Event::Start(e)) => {
-                let name = e.name().as_ref().to_vec();
-                if name == b"c" {
-                    let r = attr_value(&e, b"r").unwrap_or_default();
+                let name = e.name().as_ref().to_string();
+                if name == "c" {
+                    let r = attr_value(&e, "r").unwrap_or_default();
                     current = parse_cell_reference(&r);
-                    cell_type = attr_value(&e, b"t").unwrap_or_default();
+                    cell_type = attr_value(&e, "t").unwrap_or_default();
                     value_text.clear();
                     inline_text.clear();
-                } else if name == b"v" {
+                } else if name == "v" {
                     in_v = true;
-                } else if name == b"t" && cell_type == "inlineStr" {
+                } else if name == "t" && cell_type == "inlineStr" {
                     in_t = true;
                 }
             }
             Ok(Event::End(e)) => {
-                let name = e.name().as_ref().to_vec();
-                if name == b"c" {
+                let name = e.name().as_ref().to_string();
+                if name == "c" {
                     if let Some((row, col)) = current.take() {
                         let value = if cell_type == "inlineStr" {
                             CellValue::Text(inline_text.clone())
@@ -508,14 +510,15 @@ fn xlsx_sheet_cells(xml: &str, shared: &[String]) -> Vec<Cell> {
                             format: None,
                         });
                     }
-                } else if name == b"v" {
+                } else if name == "v" {
                     in_v = false;
-                } else if name == b"t" {
+                } else if name == "t" {
                     in_t = false;
                 }
             }
             Ok(Event::Text(t)) => {
-                let decoded = t.unescape().unwrap_or_default();
+                let content = t.xml_content(XmlVersion::Explicit1_0);
+                let decoded = quick_xml::escape::unescape(&content).unwrap_or_default();
                 if in_v {
                     value_text.push_str(&decoded);
                 } else if in_t {
@@ -554,9 +557,9 @@ pub fn import_xlsx_bytes(bytes: &[u8]) -> Result<SpreadsheetDocument> {
         loop {
             match reader.read_event_into(&mut buf) {
                 Ok(Event::Start(e) | Event::Empty(e)) => {
-                    if e.name().as_ref() == b"Relationship" {
+                    if e.name().as_ref() == "Relationship" {
                         if let (Some(id), Some(target)) =
-                            (attr_value(&e, b"Id"), attr_value(&e, b"Target"))
+                            (attr_value(&e, "Id"), attr_value(&e, "Target"))
                         {
                             rel_map.insert(id, target);
                         }
@@ -576,15 +579,15 @@ pub fn import_xlsx_bytes(bytes: &[u8]) -> Result<SpreadsheetDocument> {
         loop {
             match reader.read_event_into(&mut buf) {
                 Ok(Event::Start(e) | Event::Empty(e)) => {
-                    if e.name().as_ref() == b"sheet" {
-                        let name = attr_value(&e, b"name")
+                    if e.name().as_ref() == "sheet" {
+                        let name = attr_value(&e, "name")
                             .unwrap_or_else(|| format!("Sheet{}", sheet_refs.len() + 1));
-                        let rid = attr_value(&e, b"r:id")
+                        let rid = attr_value(&e, "r:id")
                             .or_else(|| {
                                 e.attributes().flatten().find_map(|a| {
-                                    let key = String::from_utf8_lossy(a.key.as_ref()).to_string();
+                                    let key = a.key.as_ref().to_string();
                                     if key.ends_with(":id") {
-                                        Some(xml_unescape(&String::from_utf8_lossy(&a.value)))
+                                        Some(xml_unescape(&a.value))
                                     } else {
                                         None
                                     }
@@ -659,9 +662,9 @@ pub fn import_ods_bytes(bytes: &[u8]) -> Result<SpreadsheetDocument> {
     loop {
         match reader.read_event_into(&mut buf) {
             Ok(Event::Start(e)) => {
-                let name = e.name().as_ref().to_vec();
-                if name == b"table:table" {
-                    let sheet_name = attr_value(&e, b"table:name")
+                let name = e.name().as_ref().to_string();
+                if name == "table:table" {
+                    let sheet_name = attr_value(&e, "table:name")
                         .unwrap_or_else(|| format!("Sheet{}", sheets.len() + 1));
                     current_sheet = Some(Sheet {
                         name: sheet_name,
@@ -671,19 +674,19 @@ pub fn import_ods_bytes(bytes: &[u8]) -> Result<SpreadsheetDocument> {
                     });
                     row = 0;
                     col = 0;
-                } else if name == b"table:table-row" {
+                } else if name == "table:table-row" {
                     col = 0;
-                } else if name == b"table:table-cell" {
-                    cell_value_type = attr_value(&e, b"office:value-type").unwrap_or_default();
-                    cell_value = attr_value(&e, b"office:value").unwrap_or_default();
-                    cell_bool = attr_value(&e, b"office:boolean-value").unwrap_or_default();
-                    let repeat = attr_value(&e, b"table:number-columns-repeated")
+                } else if name == "table:table-cell" {
+                    cell_value_type = attr_value(&e, "office:value-type").unwrap_or_default();
+                    cell_value = attr_value(&e, "office:value").unwrap_or_default();
+                    cell_bool = attr_value(&e, "office:boolean-value").unwrap_or_default();
+                    let repeat = attr_value(&e, "table:number-columns-repeated")
                         .and_then(|v| v.parse::<u32>().ok())
                         .unwrap_or(1)
                         .max(1);
                     cell_text.clear();
                     current_cell = Some((CellValue::Empty, col, repeat));
-                } else if name == b"text:p" {
+                } else if name == "text:p" {
                     in_text = true;
                     if !cell_text.is_empty() {
                         cell_text.push('\n');
@@ -691,8 +694,8 @@ pub fn import_ods_bytes(bytes: &[u8]) -> Result<SpreadsheetDocument> {
                 }
             }
             Ok(Event::End(e)) => {
-                let name = e.name().as_ref().to_vec();
-                if name == b"table:table-cell" {
+                let name = e.name().as_ref().to_string();
+                if name == "table:table-cell" {
                     if let Some((_, start_col, repeat)) = current_cell.take() {
                         let value = match cell_value_type.as_str() {
                             "float" | "currency" | "percentage" => cell_value
@@ -724,12 +727,12 @@ pub fn import_ods_bytes(bytes: &[u8]) -> Result<SpreadsheetDocument> {
                         }
                         col = start_col + repeat;
                     }
-                } else if name == b"table:table-row" {
+                } else if name == "table:table-row" {
                     row += 1;
                     if let Some(sheet) = current_sheet.as_mut() {
                         sheet.rows = sheet.rows.max(row);
                     }
-                } else if name == b"table:table" {
+                } else if name == "table:table" {
                     if let Some(mut sheet) = current_sheet.take() {
                         if sheet.columns == 0 {
                             sheet.columns = 26;
@@ -741,17 +744,20 @@ pub fn import_ods_bytes(bytes: &[u8]) -> Result<SpreadsheetDocument> {
                     }
                     row = 0;
                     col = 0;
-                } else if name == b"text:p" {
+                } else if name == "text:p" {
                     in_text = false;
                 }
             }
             Ok(Event::Text(t)) => {
                 if in_text {
-                    cell_text.push_str(&t.unescape().unwrap_or_default());
+                    cell_text.push_str(
+                        &quick_xml::escape::unescape(&t.xml_content(XmlVersion::Explicit1_0))
+                            .unwrap_or_default(),
+                    );
                 }
             }
             Ok(Event::Empty(e)) => {
-                if e.name().as_ref() == b"table:table-cell" {
+                if e.name().as_ref() == "table:table-cell" {
                     // An empty cell advances the column by one.
                     col += 1;
                 }

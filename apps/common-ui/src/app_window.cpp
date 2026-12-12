@@ -58,19 +58,27 @@ void AppWindow::applyDefaultTheme() {
     const ThemeTokens tokens = dark ? Theme::dark() : Theme::light();
     qApp->setStyleSheet(Theme::buildStyleSheet(tokens));
 
-    // Also set palette for native-feeling widgets.
+    // Align the Qt palette with the flat theme so native-drawn pieces (menus,
+    // dialogs, item views) match the stylesheet in both light and dark mode.
     QPalette p = pal;
-    if (!dark) {
-        p.setColor(QPalette::Window, QColor(tokens.background));
-        p.setColor(QPalette::Base, QColor(tokens.surfaceAlt));
-        p.setColor(QPalette::AlternateBase, QColor(tokens.surface));
-        p.setColor(QPalette::Button, QColor(tokens.surfaceAlt));
-        p.setColor(QPalette::Text, QColor(tokens.text));
-        p.setColor(QPalette::WindowText, QColor(tokens.text));
-        p.setColor(QPalette::Highlight, QColor("#CDE4FA"));
-        p.setColor(QPalette::HighlightedText, QColor("#000000"));
-        qApp->setPalette(p);
-    }
+    p.setColor(QPalette::Window, QColor(tokens.background));
+    p.setColor(QPalette::WindowText, QColor(tokens.text));
+    p.setColor(QPalette::Base, QColor(tokens.surface));
+    p.setColor(QPalette::AlternateBase, QColor(tokens.stripe));
+    p.setColor(QPalette::Text, QColor(tokens.text));
+    p.setColor(QPalette::Button, QColor(tokens.surfaceAlt));
+    p.setColor(QPalette::ButtonText, QColor(tokens.text));
+    p.setColor(QPalette::Highlight, QColor(tokens.accent));
+    p.setColor(QPalette::HighlightedText, QColor(QStringLiteral("#FFFFFF")));
+    p.setColor(QPalette::PlaceholderText, QColor(tokens.mutedText));
+    p.setColor(QPalette::Mid, QColor(tokens.border));
+    p.setColor(QPalette::Dark, QColor(tokens.border));
+    p.setColor(QPalette::Shadow, QColor(tokens.border));
+    p.setColor(QPalette::Link, QColor(tokens.accent));
+    p.setColor(QPalette::LinkVisited, QColor(tokens.accentPressed));
+    p.setColor(QPalette::ToolTipBase, QColor(tokens.surface));
+    p.setColor(QPalette::ToolTipText, QColor(tokens.text));
+    qApp->setPalette(p);
 }
 
 } // namespace towel::ui

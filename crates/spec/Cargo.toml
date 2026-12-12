@@ -9,7 +9,7 @@ rust-version.workspace = true
 description = "Schema and corpus tooling for the TowelOffice file format"
 
 [dependencies]
-toweloffice-core = { path = "../core" }
+toweloffice-core = { version = "0.1.0", path = "../core" }
 serde.workspace = true
 serde_json.workspace = true
 walkdir.workspace = true

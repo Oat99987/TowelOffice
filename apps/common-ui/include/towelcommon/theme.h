@@ -13,8 +13,16 @@ struct ThemeTokens {
     QString mutedText;
     QString accent;
     QString accentHover;
+    QString accentPressed;
     QString border;
     QString danger;
+    QString hover;
+    QString pressed;
+    QString selection;
+    QString grid;
+    QString stripe;
+    QString scroll;
+    QString scrollHover;
 };
 
 class Theme {

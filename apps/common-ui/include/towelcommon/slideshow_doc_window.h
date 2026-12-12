@@ -1,6 +1,7 @@
 #pragma once
 
 #include "towelcommon/app_window.h"
+#include "towelcommon/ribbon.h"
 #include "toweloffice.h"
 
 #include <QAction>
@@ -88,28 +89,38 @@ private:
     QGraphicsView* m_view = nullptr;
 
     void buildUi() {
-        auto* tb = addToolBar(QStringLiteral("Main"));
-        tb->setMovable(false);
-        auto* aNew = tb->addAction(QStringLiteral("New"));
-        auto* aOpen = tb->addAction(QStringLiteral("Open"));
-        auto* aSave = tb->addAction(QStringLiteral("Save"));
-        auto* aSaveAs = tb->addAction(QStringLiteral("Save As"));
-        auto* aAdd = tb->addAction(QStringLiteral("Add Slide"));
-        auto* aDel = tb->addAction(QStringLiteral("Delete Slide"));
-        auto* aText = tb->addAction(QStringLiteral("Add Text Box"));
-        auto* aDelElement = tb->addAction(QStringLiteral("Delete Object"));
-        auto* aPdf = tb->addAction(QStringLiteral("Export PDF"));
-        auto* aPrint = tb->addAction(QStringLiteral("Print"));
+        auto* ribbon = new towel::ui::Ribbon(this);
+        auto* home = ribbon->addPage(QStringLiteral("Home"));
+        auto* fileGroup = home->addGroup(QStringLiteral("File"));
+        auto* aNew = fileGroup->addAction(QStringLiteral("New"));
+        auto* aOpen = fileGroup->addAction(QStringLiteral("Open"));
+        auto* aSave = fileGroup->addAction(QStringLiteral("Save"));
+        auto* aSaveAs = fileGroup->addAction(QStringLiteral("Save As"));
         connect(aNew, &QAction::triggered, this, [this]() { newDoc(); });
         connect(aOpen, &QAction::triggered, this, [this]() { openDoc(); });
         connect(aSave, &QAction::triggered, this, [this]() { saveDoc(false); });
         connect(aSaveAs, &QAction::triggered, this, [this]() { saveDoc(true); });
-        connect(aAdd, &QAction::triggered, this, [this]() { addSlide(); });
-        connect(aDel, &QAction::triggered, this, [this]() { deleteSlide(); });
-        connect(aText, &QAction::triggered, this, [this]() { addTextBox(); });
-        connect(aDelElement, &QAction::triggered, this, [this]() { deleteSelectedElement(); });
+
+        auto* outputGroup = home->addGroup(QStringLiteral("Output"));
+        auto* aPdf = outputGroup->addAction(QStringLiteral("Export PDF"));
+        auto* aPrint = outputGroup->addAction(QStringLiteral("Print"));
         connect(aPdf, &QAction::triggered, this, [this]() { exportPdf(); });
         connect(aPrint, &QAction::triggered, this, [this]() { printDeck(); });
+
+        auto* slidePage = ribbon->addPage(QStringLiteral("Slide"));
+        auto* slideGroup = slidePage->addGroup(QStringLiteral("Slides"));
+        auto* aAdd = slideGroup->addAction(QStringLiteral("Add Slide"));
+        auto* aDel = slideGroup->addAction(QStringLiteral("Delete Slide"));
+        connect(aAdd, &QAction::triggered, this, [this]() { addSlide(); });
+        connect(aDel, &QAction::triggered, this, [this]() { deleteSlide(); });
+
+        auto* objectGroup = slidePage->addGroup(QStringLiteral("Objects"));
+        auto* aText = objectGroup->addAction(QStringLiteral("Add Text Box"));
+        auto* aDelElement = objectGroup->addAction(QStringLiteral("Delete Object"));
+        connect(aText, &QAction::triggered, this, [this]() { addTextBox(); });
+        connect(aDelElement, &QAction::triggered, this, [this]() { deleteSelectedElement(); });
+
+        setMenuWidget(ribbon);
 
         auto* central = new QWidget(this);
         auto* root = new QHBoxLayout(central);

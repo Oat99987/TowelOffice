@@ -16,9 +16,8 @@ The authoritative list is produced by `cargo metadata` / `cargo deny`. Key runti
 | hex | MIT OR Apache-2.0 | Hex encoding |
 | rusqlite (bundled SQLite) | MIT | SQLite storage implementation; SQLite itself is public domain |
 | image | MIT OR Apache-2.0 | Image decoding |
-| ttf-parser | MIT OR Apache-2.0 | Font parsing |
-| rustybuzz | MIT | Text shaping (HarfBuzz-derived) |
-| cbindgen (build) | MPL-2.0 | C header generation (build-time only) |
+| skrifa | MIT OR Apache-2.0 | Font metadata parsing |
+| cbindgen (build tool) | MPL-2.0 | C header generation (build-time only) |
 | corrosion (CMake fetch) | MIT | CMake/Cargo integration (build-time only) |
 
 All licenses above are GPLv3-compatible. `cargo deny` enforces this in CI.

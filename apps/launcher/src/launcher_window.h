@@ -2,8 +2,7 @@
 
 #include "towelcommon/app_window.h"
 
-#include <QLabel>
-#include <QListWidget>
+#include <QString>
 
 class LauncherWindow : public towel::ui::AppWindow {
     Q_OBJECT
@@ -13,8 +12,6 @@ public:
 
 private:
     void buildUi();
-    void launchSelected();
-
-    QListWidget* m_apps = nullptr;
-    QLabel* m_description = nullptr;
+    void launchApp(const QString& exe, const QString& name);
+    void openRecent(const QString& path);
 };

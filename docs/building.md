@@ -44,15 +44,32 @@ Linux:
 ## Manual MinGW/MSYS2 build (Windows)
 
 The one-command Windows script targets MSVC. A GCC build is also supported,
-which is useful on machines without Visual Studio:
+which is useful on machines without Visual Studio. The `build-mingw.sh` helper
+builds the Rust FFI and Qt apps, runs the tests, stages a runnable portable tree
+with the FFI DLL, Qt plugins, and MinGW runtime DLLs, and optionally zips it:
 
 ```bash
 # In an MSYS2 MinGW64 shell:
 pacman -S --needed mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake \
-    mingw-w64-x86_64-ninja mingw-w64-x86_64-qt6-base mingw-w64-x86_64-qt6-svg
+    mingw-w64-x86_64-ninja mingw-w64-x86_64-qt6-base mingw-w64-x86_64-qt6-svg \
+    mingw-w64-x86_64-qt6-tools rustup python
 rustup toolchain install stable-x86_64-pc-windows-gnu
 
+./scripts/windows/build-mingw.sh            # tests + portable tree + zip
+./scripts/windows/build-mingw.sh --skip-tests --skip-package
+```
+
+The script writes `dist/mingw-stage/` (run `towel-launcher.exe` from there) and
+`dist/packages/TowelOffice-<version>-windows-mingw-x64-portable.zip`, and
+refreshes `dist/SHA256SUMS.txt`. `-platform offscreen` runs the apps without a
+desktop session for smoke checks.
+
+To build manually, point `TOWELOFFICE_PREBUILT_FFI_DIR` at the cargo target
+directory:
+
+```bash
 export PATH=/mingw64/bin:$PATH
+export CARGO_TARGET_DIR="$PWD/build/cargo-target"
 cargo +stable-x86_64-pc-windows-gnu build --release -p toweloffice-ffi
 
 cmake -S . -B build/windows-mingw -G Ninja \
@@ -60,7 +77,7 @@ cmake -S . -B build/windows-mingw -G Ninja \
     -DCMAKE_CXX_COMPILER=g++ \
     -DCMAKE_PREFIX_PATH=/mingw64 \
     -DTOWELOFFICE_PREBUILT_FFI=ON \
-    -DTOWELOFFICE_PREBUILT_FFI_DIR="$PWD/build/cargo-target/release"
+    -DTOWELOFFICE_PREBUILT_FFI_DIR="$CARGO_TARGET_DIR/release"
 cmake --build build/windows-mingw
 ```
 
@@ -69,8 +86,8 @@ already-built `toweloffice_ffi` shared library from
 `TOWELOFFICE_PREBUILT_FFI_DIR`. The directory must contain the DLL/`.so` and its
 import library (`libtoweloffice_ffi.dll.a` for MinGW, `toweloffice_ffi.dll.lib`
 for MSVC). Set `CARGO_TARGET_DIR` consistently if you use a custom target
-directory. Copy `toweloffice_ffi.dll` next to the executables (and set
-`PATH`/`QT_PLUGIN_PATH` for Qt) when running them from the build tree.
+directory. CMake copies `toweloffice_ffi.dll` next to each executable at link
+time; the MinGW script additionally deploys Qt and the MinGW runtime DLLs.
 
 ## Dictionaries
 

@@ -106,11 +106,7 @@ impl StorageEngine for SqliteStorage {
         let boxed = to_rusqlite_params(sql_params);
         let refs = param_refs(&boxed);
         let mut stmt = self.conn.prepare(sql)?;
-        let column_names: Vec<String> = stmt
-            .column_names()
-            .iter()
-            .map(|s| (*s).to_string())
-            .collect();
+        let column_names: Vec<String> = stmt.column_names().map(str::to_string).collect();
         let mut rows_out = Vec::new();
         let mut rows = stmt.query(refs.as_slice())?;
         while let Some(row) = rows.next()? {
