@@ -140,19 +140,36 @@ QLabel#title { font-size: 15pt; font-weight: 600; color: %TEXT%; }
 
 /* Office-style ribbon */
 QWidget#ribbon { background: %SURFACE%; border-bottom: 1px solid %BORDER%; }
-QTabBar#ribbonTabs { background: %SURFACE%; }
-QTabBar#ribbonTabs::tab { background: transparent; border: none; border-bottom: 2px solid transparent; padding: 7px 18px; margin: 0 2px 0 0; color: %MUTED%; }
+QToolBar#ribbonQuickBar { background: transparent; border: none; padding: 0 2px; spacing: 1px; }
+QToolBar#ribbonQuickBar::separator { width: 1px; background: %BORDER%; margin: 4px 3px; }
+QToolBar#ribbonQuickBar QToolButton { background: transparent; border: 1px solid transparent; border-radius: 4px; padding: 3px; }
+QToolBar#ribbonQuickBar QToolButton:hover { background: %HOVER%; border-color: %SELECTION%; }
+QToolBar#ribbonQuickBar QToolButton:pressed, QToolBar#ribbonQuickBar QToolButton:checked { background: %PRESSED%; border-color: %SELECTION%; }
+QTabBar#ribbonTabs { background: transparent; }
+QTabBar#ribbonTabs::tab { background: transparent; border: none; border-bottom: 2px solid transparent; padding: 6px 13px; margin: 0 1px 0 0; color: %TEXT%; font-size: 9pt; }
 QTabBar#ribbonTabs::tab:hover { color: %TEXT%; background: %HOVER%; }
 QTabBar#ribbonTabs::tab:selected { color: %ACCENT%; border-bottom: 2px solid %ACCENT%; font-weight: 600; }
-QWidget#ribbonPages { background: %SURFACE%; }
+QWidget#ribbonPages { background: %SURFACE%; border-top: 1px solid %BORDER%; }
+QFrame#ribbonDivider { background: %BORDER%; border: none; margin: 5px 1px; }
 QWidget#ribbonGroup { background: transparent; }
-QLabel#ribbonGroupLabel { color: %MUTED%; font-size: 8pt; padding: 0 0 3px 0; }
-QToolBar#ribbonToolBar { background: transparent; border: none; spacing: 1px; padding: 2px 0 0 0; }
-QToolBar#ribbonToolBar::separator { width: 1px; background: %BORDER%; margin: 6px 4px; }
-QToolBar#ribbonToolBar QToolButton { background: transparent; border: 1px solid transparent; border-radius: 4px; padding: 3px 7px; min-width: 34px; font-size: 8.5pt; }
+QLabel#ribbonGroupLabel { color: %MUTED%; font-size: 7.5pt; padding: 0 0 2px 0; }
+QToolBar#ribbonToolBar, QToolBar#ribbonSmallToolBar { background: transparent; border: none; spacing: 1px; padding: 0; }
+QToolBar#ribbonToolBar QToolButton { background: transparent; border: 1px solid transparent; border-radius: 4px; padding: 4px 5px; min-width: 42px; font-size: 8pt; }
 QToolBar#ribbonToolBar QToolButton:hover { background: %HOVER%; border-color: %SELECTION%; }
 QToolBar#ribbonToolBar QToolButton:pressed, QToolBar#ribbonToolBar QToolButton:checked { background: %PRESSED%; border-color: %SELECTION%; }
-QToolBar#ribbonToolBar QComboBox { margin: 8px 4px; min-height: 22px; }
+QToolBar#ribbonToolBar QToolButton:disabled { color: %MUTED%; background: transparent; border-color: transparent; }
+QToolBar#ribbonSmallToolBar QToolButton { background: transparent; border: 1px solid transparent; border-radius: 3px; padding: 3px; min-width: 24px; min-height: 24px; }
+QToolBar#ribbonSmallToolBar QToolButton:hover { background: %HOVER%; border-color: %SELECTION%; }
+QToolBar#ribbonSmallToolBar QToolButton:pressed, QToolBar#ribbonSmallToolBar QToolButton:checked { background: %PRESSED%; border-color: %SELECTION%; }
+QToolBar#ribbonToolBar QComboBox, QToolBar#ribbonSmallToolBar QComboBox, QWidget#ribbonGroup QComboBox {
+  min-height: 22px; max-height: 24px; padding: 1px 4px; margin: 0; font-size: 8.5pt;
+}
+QWidget#ribbonGroup QComboBox { min-width: 90px; }
+
+/* Document canvas */
+QWidget#writerCanvas { background: %BG%; }
+QFrame#writerPage { background: %SURFACE%; border: 1px solid %BORDER%; border-radius: 2px; }
+QTextEdit#writerEditor { background: %SURFACE%; border: none; padding: 34px 46px; font-size: 11pt; }
 
 /* Launcher */
 QFrame#launcherHeader { background: %SURFACE%; border: none; border-bottom: 1px solid %BORDER%; }
