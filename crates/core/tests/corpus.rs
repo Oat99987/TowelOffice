@@ -1,4 +1,4 @@
-﻿use std::path::PathBuf;
+use std::path::PathBuf;
 
 use toweloffice_core::container::Package;
 
@@ -7,7 +7,11 @@ fn opens_all_corpus_files() {
     // Cargo sets CARGO_MANIFEST_DIR for this crate (core).
     let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let corpus_dir = manifest_dir.join("../../format/corpus");
-    assert!(corpus_dir.exists(), "corpus dir missing: {}", corpus_dir.display());
+    assert!(
+        corpus_dir.exists(),
+        "corpus dir missing: {}",
+        corpus_dir.display()
+    );
 
     let mut count = 0usize;
     let mut stack = vec![corpus_dir];
@@ -24,7 +28,9 @@ fn opens_all_corpus_files() {
                 || path.extension().and_then(|s| s.to_str()) == Some("twv")
                 || path.extension().and_then(|s| s.to_str()) == Some("twdb")
             {
-                let pkg = Package::read_from_path(&path).unwrap_or_else(|e| panic!("failed to open corpus file {}: {e}", path.display()));
+                let pkg = Package::read_from_path(&path).unwrap_or_else(|e| {
+                    panic!("failed to open corpus file {}: {e}", path.display())
+                });
                 assert!(pkg.manifest.format_major >= 1);
                 count += 1;
             }

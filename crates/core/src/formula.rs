@@ -1,4 +1,4 @@
-﻿use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize};
 
 use crate::error::{CoreError, Result};
 
@@ -27,7 +27,13 @@ impl Value {
     pub fn as_text(&self) -> String {
         match self {
             Self::Null => String::new(),
-            Self::Bool(b) => if *b { "TRUE".to_string() } else { "FALSE".to_string() },
+            Self::Bool(b) => {
+                if *b {
+                    "TRUE".to_string()
+                } else {
+                    "FALSE".to_string()
+                }
+            }
             Self::Number(n) => {
                 if n.fract() == 0.0 {
                     format!("{n:.0}")
@@ -42,7 +48,10 @@ impl Value {
 
 /// Evaluate a tiny built-in subset of formulas. This is a foundation; the full
 /// function library is built on top of this parser/evaluator.
-pub fn evaluate_formula(formula: &str, resolve_name: &impl Fn(&str) -> Option<Value>) -> Result<Value> {
+pub fn evaluate_formula(
+    formula: &str,
+    resolve_name: &impl Fn(&str) -> Option<Value>,
+) -> Result<Value> {
     let trimmed = formula.trim();
     let expr = trimmed.strip_prefix('=').unwrap_or(trimmed).trim();
     if expr.is_empty() {
@@ -54,7 +63,7 @@ pub fn evaluate_formula(formula: &str, resolve_name: &impl Fn(&str) -> Option<Va
         if expr.ends_with(')') {
             let name = expr[..paren].trim().to_ascii_uppercase();
             let args_str = &expr[paren + 1..expr.len() - 1];
-            let args = split_args(args_str)?;
+            let args = split_args(args_str);
             return eval_function(&name, &args, resolve_name);
         }
     }
@@ -65,7 +74,9 @@ pub fn evaluate_formula(formula: &str, resolve_name: &impl Fn(&str) -> Option<Va
     }
 
     // String literal
-    if (expr.starts_with('"') && expr.ends_with('"')) || (expr.starts_with('\'') && expr.ends_with('\'')) {
+    if (expr.starts_with('"') && expr.ends_with('"'))
+        || (expr.starts_with('\'') && expr.ends_with('\''))
+    {
         let inner = &expr[1..expr.len() - 1];
         return Ok(Value::Text(inner.to_string()));
     }
@@ -88,7 +99,7 @@ pub fn evaluate_formula(formula: &str, resolve_name: &impl Fn(&str) -> Option<Va
         if let Some(idx) = find_top_level_op(expr, op) {
             let left = evaluate_formula(&expr[..idx], resolve_name)?;
             let right = evaluate_formula(&expr[idx + 1..], resolve_name)?;
-            return eval_binary(op, left, right);
+            return eval_binary(op, &left, &right);
         }
     }
 
@@ -108,7 +119,10 @@ fn find_top_level_op(expr: &str, op: char) -> Option<usize> {
             continue;
         }
         match *b {
-            b'"' | b'\'' => { in_str = true; quote = *b; }
+            b'"' | b'\'' => {
+                in_str = true;
+                quote = *b;
+            }
             b'(' => depth += 1,
             b')' => depth -= 1,
             b if b == op as u8 && depth == 0 && i > 0 => return Some(i),
@@ -118,7 +132,7 @@ fn find_top_level_op(expr: &str, op: char) -> Option<usize> {
     None
 }
 
-fn split_args(s: &str) -> Result<Vec<String>> {
+fn split_args(s: &str) -> Vec<String> {
     let mut args = Vec::new();
     let mut current = String::new();
     let mut depth: i32 = 0;
@@ -127,13 +141,25 @@ fn split_args(s: &str) -> Result<Vec<String>> {
     for ch in s.chars() {
         if in_str {
             current.push(ch);
-            if ch == quote { in_str = false; }
+            if ch == quote {
+                in_str = false;
+            }
             continue;
         }
         match ch {
-            '"' | '\'' => { in_str = true; quote = ch; current.push(ch); }
-            '(' => { depth += 1; current.push(ch); }
-            ')' => { depth -= 1; current.push(ch); }
+            '"' | '\'' => {
+                in_str = true;
+                quote = ch;
+                current.push(ch);
+            }
+            '(' => {
+                depth += 1;
+                current.push(ch);
+            }
+            ')' => {
+                depth -= 1;
+                current.push(ch);
+            }
             ',' if depth == 0 => {
                 args.push(current.trim().to_string());
                 current.clear();
@@ -141,15 +167,22 @@ fn split_args(s: &str) -> Result<Vec<String>> {
             _ => current.push(ch),
         }
     }
-    if !current.trim().is_empty() || !s.trim().is_empty() {
-        if !current.trim().is_empty() || !args.is_empty() {
-            args.push(current.trim().to_string());
-        }
+    if (!current.trim().is_empty() || !s.trim().is_empty())
+        && (!current.trim().is_empty() || !args.is_empty())
+    {
+        args.push(current.trim().to_string());
     }
-    Ok(args)
+    args
 }
 
-fn eval_function(name: &str, args: &[String], resolve_name: &impl Fn(&str) -> Option<Value>) -> Result<Value> {
+#[allow(clippy::too_many_lines)]
+#[allow(clippy::cast_precision_loss)]
+#[allow(clippy::cast_possible_truncation)]
+fn eval_function(
+    name: &str,
+    args: &[String],
+    resolve_name: &impl Fn(&str) -> Option<Value>,
+) -> Result<Value> {
     match name {
         "SUM" => {
             let mut total = 0.0;
@@ -160,20 +193,31 @@ fn eval_function(name: &str, args: &[String], resolve_name: &impl Fn(&str) -> Op
             Ok(Value::Number(total))
         }
         "AVERAGE" | "AVG" => {
-            if args.is_empty() { return Ok(Value::Null); }
+            if args.is_empty() {
+                return Ok(Value::Null);
+            }
             let mut total = 0.0;
             let mut count = 0usize;
             for a in args {
                 let v = evaluate_formula(a, resolve_name)?;
-                if let Some(n) = v.as_number() { total += n; count += 1; }
+                if let Some(n) = v.as_number() {
+                    total += n;
+                    count += 1;
+                }
             }
-            if count == 0 { Ok(Value::Null) } else { Ok(Value::Number(total / count as f64)) }
+            if count == 0 {
+                Ok(Value::Null)
+            } else {
+                Ok(Value::Number(total / count as f64))
+            }
         }
         "MIN" => {
             let mut min: Option<f64> = None;
             for a in args {
                 let v = evaluate_formula(a, resolve_name)?;
-                if let Some(n) = v.as_number() { min = Some(min.map_or(n, |m| m.min(n))); }
+                if let Some(n) = v.as_number() {
+                    min = Some(min.map_or(n, |m| m.min(n)));
+                }
             }
             Ok(min.map_or(Value::Null, Value::Number))
         }
@@ -181,7 +225,9 @@ fn eval_function(name: &str, args: &[String], resolve_name: &impl Fn(&str) -> Op
             let mut max: Option<f64> = None;
             for a in args {
                 let v = evaluate_formula(a, resolve_name)?;
-                if let Some(n) = v.as_number() { max = Some(max.map_or(n, |m| m.max(n))); }
+                if let Some(n) = v.as_number() {
+                    max = Some(max.map_or(n, |m| m.max(n)));
+                }
             }
             Ok(max.map_or(Value::Null, Value::Number))
         }
@@ -189,13 +235,17 @@ fn eval_function(name: &str, args: &[String], resolve_name: &impl Fn(&str) -> Op
             let mut count: i64 = 0;
             for a in args {
                 let v = evaluate_formula(a, resolve_name)?;
-                if v.as_number().is_some() { count += 1; }
+                if v.as_number().is_some() {
+                    count += 1;
+                }
             }
             Ok(Value::Number(count as f64))
         }
         "IF" => {
             if args.len() < 2 {
-                return Err(CoreError::Formula("IF requires at least 2 arguments".to_string()));
+                return Err(CoreError::Formula(
+                    "IF requires at least 2 arguments".to_string(),
+                ));
             }
             let cond = evaluate_formula(&args[0], resolve_name)?;
             let is_true = match cond {
@@ -221,55 +271,93 @@ fn eval_function(name: &str, args: &[String], resolve_name: &impl Fn(&str) -> Op
             Ok(Value::Text(out))
         }
         "LEN" => {
-            if args.len() != 1 { return Err(CoreError::Formula("LEN requires 1 argument".to_string())); }
+            if args.len() != 1 {
+                return Err(CoreError::Formula("LEN requires 1 argument".to_string()));
+            }
             let v = evaluate_formula(&args[0], resolve_name)?;
             Ok(Value::Number(v.as_text().chars().count() as f64))
         }
         "UPPER" => {
-            if args.len() != 1 { return Err(CoreError::Formula("UPPER requires 1 argument".to_string())); }
+            if args.len() != 1 {
+                return Err(CoreError::Formula("UPPER requires 1 argument".to_string()));
+            }
             let v = evaluate_formula(&args[0], resolve_name)?;
             Ok(Value::Text(v.as_text().to_uppercase()))
         }
         "LOWER" => {
-            if args.len() != 1 { return Err(CoreError::Formula("LOWER requires 1 argument".to_string())); }
+            if args.len() != 1 {
+                return Err(CoreError::Formula("LOWER requires 1 argument".to_string()));
+            }
             let v = evaluate_formula(&args[0], resolve_name)?;
             Ok(Value::Text(v.as_text().to_lowercase()))
         }
         "ABS" => {
-            if args.len() != 1 { return Err(CoreError::Formula("ABS requires 1 argument".to_string())); }
+            if args.len() != 1 {
+                return Err(CoreError::Formula("ABS requires 1 argument".to_string()));
+            }
             let v = evaluate_formula(&args[0], resolve_name)?;
-            let n = v.as_number().ok_or_else(|| CoreError::Formula("ABS expects a number".to_string()))?;
+            let n = v
+                .as_number()
+                .ok_or_else(|| CoreError::Formula("ABS expects a number".to_string()))?;
             Ok(Value::Number(n.abs()))
         }
         "ROUND" => {
-            if args.is_empty() || args.len() > 2 { return Err(CoreError::Formula("ROUND requires 1 or 2 arguments".to_string())); }
+            if args.is_empty() || args.len() > 2 {
+                return Err(CoreError::Formula(
+                    "ROUND requires 1 or 2 arguments".to_string(),
+                ));
+            }
             let v = evaluate_formula(&args[0], resolve_name)?;
-            let n = v.as_number().ok_or_else(|| CoreError::Formula("ROUND expects a number".to_string()))?;
+            let n = v
+                .as_number()
+                .ok_or_else(|| CoreError::Formula("ROUND expects a number".to_string()))?;
             let digits = if args.len() == 2 {
-                evaluate_formula(&args[1], resolve_name)?.as_number().unwrap_or(0.0) as i32
-            } else { 0 };
+                evaluate_formula(&args[1], resolve_name)?
+                    .as_number()
+                    .unwrap_or(0.0) as i32
+            } else {
+                0
+            };
             let factor = 10f64.powi(digits);
             Ok(Value::Number((n * factor).round() / factor))
         }
         "NOT" => {
-            if args.len() != 1 { return Err(CoreError::Formula("NOT requires 1 argument".to_string())); }
+            if args.len() != 1 {
+                return Err(CoreError::Formula("NOT requires 1 argument".to_string()));
+            }
             let v = evaluate_formula(&args[0], resolve_name)?;
-            let b = match v { Value::Bool(b) => b, Value::Number(n) => n != 0.0, _ => false };
+            let b = match v {
+                Value::Bool(b) => b,
+                Value::Number(n) => n != 0.0,
+                _ => false,
+            };
             Ok(Value::Bool(!b))
         }
         "AND" => {
             for a in args {
                 let v = evaluate_formula(a, resolve_name)?;
-                let b = match v { Value::Bool(b) => b, Value::Number(n) => n != 0.0, _ => false };
-                if !b { return Ok(Value::Bool(false)); }
+                let b = match v {
+                    Value::Bool(b) => b,
+                    Value::Number(n) => n != 0.0,
+                    _ => false,
+                };
+                if !b {
+                    return Ok(Value::Bool(false));
+                }
             }
             Ok(Value::Bool(true))
         }
         "OR" => {
             for a in args {
                 let v = evaluate_formula(a, resolve_name)?;
-                let b = match v { Value::Bool(b) => b, Value::Number(n) => n != 0.0, _ => false };
-                if b { return Ok(Value::Bool(true)); }
+                let b = match v {
+                    Value::Bool(b) => b,
+                    Value::Number(n) => n != 0.0,
+                    _ => false,
+                };
+                if b {
+                    return Ok(Value::Bool(true));
+                }
             }
             Ok(Value::Bool(false))
         }
@@ -277,15 +365,21 @@ fn eval_function(name: &str, args: &[String], resolve_name: &impl Fn(&str) -> Op
     }
 }
 
-fn eval_binary(op: char, left: Value, right: Value) -> Result<Value> {
-    let l = left.as_number().ok_or_else(|| CoreError::Formula("left operand is not numeric".to_string()))?;
-    let r = right.as_number().ok_or_else(|| CoreError::Formula("right operand is not numeric".to_string()))?;
+fn eval_binary(op: char, left: &Value, right: &Value) -> Result<Value> {
+    let l = left
+        .as_number()
+        .ok_or_else(|| CoreError::Formula("left operand is not numeric".to_string()))?;
+    let r = right
+        .as_number()
+        .ok_or_else(|| CoreError::Formula("right operand is not numeric".to_string()))?;
     let n = match op {
         '+' => l + r,
         '-' => l - r,
         '*' => l * r,
         '/' => {
-            if r == 0.0 { return Err(CoreError::Formula("division by zero".to_string())); }
+            if r == 0.0 {
+                return Err(CoreError::Formula("division by zero".to_string()));
+            }
             l / r
         }
         _ => return Err(CoreError::Formula(format!("unsupported operator: {op}"))),
@@ -297,7 +391,9 @@ fn eval_binary(op: char, left: Value, right: Value) -> Result<Value> {
 mod tests {
     use super::*;
 
-    fn no_names(_: &str) -> Option<Value> { None }
+    fn no_names(_: &str) -> Option<Value> {
+        None
+    }
 
     #[test]
     fn basic_math() {

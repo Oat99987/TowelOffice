@@ -1,4 +1,4 @@
-﻿use std::collections::BTreeMap;
+use std::collections::BTreeMap;
 use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -138,6 +138,7 @@ impl Package {
         Self::read_from_reader(file)
     }
 
+    #[allow(clippy::too_many_lines)]
     pub fn read_from_reader<R: Read + std::io::Seek>(reader: R) -> Result<Self> {
         let mut zip = ZipArchive::new(reader)?;
         if zip.len() > MAX_ENTRY_COUNT {
@@ -190,7 +191,8 @@ impl Package {
                 )));
             }
 
-            let mut buf = Vec::with_capacity(usize::try_from(declared.min(1024 * 1024)).unwrap_or(0));
+            let mut buf =
+                Vec::with_capacity(usize::try_from(declared.min(1024 * 1024)).unwrap_or(0));
             // Read with a hard limit to defend against declared-size lies.
             let mut limited = (&mut file).take(MAX_SINGLE_ENTRY_BYTES + 1);
             limited.read_to_end(&mut buf)?;
@@ -221,12 +223,10 @@ impl Package {
             }
         }
 
-        let mimetype = mimetype.ok_or_else(|| {
-            CoreError::InvalidContainer("missing mimetype entry".to_string())
-        })?;
-        let manifest_bytes = manifest_bytes.ok_or_else(|| {
-            CoreError::InvalidContainer("missing manifest.json".to_string())
-        })?;
+        let mimetype = mimetype
+            .ok_or_else(|| CoreError::InvalidContainer("missing mimetype entry".to_string()))?;
+        let manifest_bytes = manifest_bytes
+            .ok_or_else(|| CoreError::InvalidContainer("missing manifest.json".to_string()))?;
         let manifest: Manifest = serde_json::from_slice(&manifest_bytes)?;
 
         if manifest.format_major != FORMAT_MAJOR {
@@ -282,10 +282,9 @@ impl Package {
         let parent = path.parent().ok_or_else(|| {
             CoreError::InvalidArgument("output path has no parent directory".to_string())
         })?;
-        let file_name = path
-            .file_name()
-            .and_then(|n| n.to_str())
-            .ok_or_else(|| CoreError::InvalidArgument("output path has invalid file name".to_string()))?;
+        let file_name = path.file_name().and_then(|n| n.to_str()).ok_or_else(|| {
+            CoreError::InvalidArgument("output path has invalid file name".to_string())
+        })?;
         let tmp_path = parent.join(format!(".{file_name}.tmp"));
 
         {
@@ -381,16 +380,16 @@ fn sha256_hex(data: &[u8]) -> String {
 fn minimal_png() -> Vec<u8> {
     // Precomputed minimal PNG (67 bytes): 1x1 RGBA transparent.
     vec![
-        137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1,
-        8, 6, 0, 0, 0, 31, 21, 196, 137, 0, 0, 0, 13, 73, 68, 65, 84, 120, 156, 99, 0, 1, 0, 0,
-        5, 0, 1, 13, 10, 45, 180, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
+        137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6,
+        0, 0, 0, 31, 21, 196, 137, 0, 0, 0, 13, 73, 68, 65, 84, 120, 156, 99, 0, 1, 0, 0, 5, 0, 1,
+        13, 10, 45, 180, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
     ]
 }
 
 pub fn write_lockfile_for(path: &Path) -> Result<PathBuf> {
-    let parent = path.parent().ok_or_else(|| {
-        CoreError::InvalidArgument("document path has no parent".to_string())
-    })?;
+    let parent = path
+        .parent()
+        .ok_or_else(|| CoreError::InvalidArgument("document path has no parent".to_string()))?;
     let name = path
         .file_name()
         .and_then(|n| n.to_str())
@@ -470,29 +469,39 @@ mod tests {
         let mut pkg = Package::new(DocumentKind::Writer, "2026-12-11T00:00:00Z");
         let mut buf = Cursor::new(Vec::new());
         pkg.write_to_writer(&mut buf).unwrap();
-        let mut bytes = buf.into_inner();
+        let bytes = buf.into_inner();
 
         // Corrupt a byte in the content entry payload area by flipping a byte near end.
         // Safer: rebuild manually with wrong hash.
         let mut pkg2 = Package::new(DocumentKind::Writer, "2026-12-11T00:00:00Z");
-        pkg2.manifest.entries.insert(CONTENT_ENTRY.to_string(), "00".repeat(32));
-        pkg2.manifest.entries.insert(THUMBNAIL_ENTRY.to_string(), "00".repeat(32));
+        pkg2.manifest
+            .entries
+            .insert(CONTENT_ENTRY.to_string(), "00".repeat(32));
+        pkg2.manifest
+            .entries
+            .insert(THUMBNAIL_ENTRY.to_string(), "00".repeat(32));
         // Write manually to bypass hash recomputation: do a direct zip.
         let mut out = Cursor::new(Vec::new());
         {
             let mut zip = ZipWriter::new(&mut out);
             let stored = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
             zip.start_file(MIMETYPE_ENTRY, stored).unwrap();
-            zip.write_all(pkg2.manifest.document_kind.mime_type().as_bytes()).unwrap();
-            let deflated = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+            zip.write_all(pkg2.manifest.document_kind.mime_type().as_bytes())
+                .unwrap();
+            let deflated =
+                SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
             zip.start_file(MANIFEST_ENTRY, deflated).unwrap();
-            zip.write_all(&serde_json::to_vec(&pkg2.manifest).unwrap()).unwrap();
+            zip.write_all(&serde_json::to_vec(&pkg2.manifest).unwrap())
+                .unwrap();
             zip.start_file(METADATA_ENTRY, deflated).unwrap();
-            zip.write_all(&serde_json::to_vec(&pkg2.metadata).unwrap()).unwrap();
+            zip.write_all(&serde_json::to_vec(&pkg2.metadata).unwrap())
+                .unwrap();
             zip.start_file(CONTENT_ENTRY, deflated).unwrap();
-            zip.write_all(pkg2.entries.get(CONTENT_ENTRY).unwrap()).unwrap();
+            zip.write_all(pkg2.entries.get(CONTENT_ENTRY).unwrap())
+                .unwrap();
             zip.start_file(THUMBNAIL_ENTRY, stored).unwrap();
-            zip.write_all(pkg2.entries.get(THUMBNAIL_ENTRY).unwrap()).unwrap();
+            zip.write_all(pkg2.entries.get(THUMBNAIL_ENTRY).unwrap())
+                .unwrap();
             zip.finish().unwrap();
         }
         let err = Package::read_from_reader(out).unwrap_err();

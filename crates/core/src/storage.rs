@@ -1,7 +1,7 @@
-﻿use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 
-use crate::error::{CoreError, Result};
+use crate::error::Result;
 
 /// Storage interface for the Database app. The UI talks to this trait through
 /// the FFI; the first implementation is SQLite. A custom engine can replace it
@@ -87,11 +87,11 @@ fn to_rusqlite_params(values: &[SqlValue]) -> Vec<Box<dyn rusqlite::types::ToSql
 }
 
 fn param_refs(params: &[Box<dyn rusqlite::types::ToSql>]) -> Vec<&dyn rusqlite::types::ToSql> {
-    params.iter().map(|p| p.as_ref()).collect()
+    params.iter().map(std::convert::AsRef::as_ref).collect()
 }
 
 impl StorageEngine for SqliteStorage {
-    fn name(&self) -> &str {
+    fn name(&self) -> &'static str {
         "sqlite"
     }
 
@@ -106,7 +106,11 @@ impl StorageEngine for SqliteStorage {
         let boxed = to_rusqlite_params(sql_params);
         let refs = param_refs(&boxed);
         let mut stmt = self.conn.prepare(sql)?;
-        let column_names: Vec<String> = stmt.column_names().iter().map(|s| (*s).to_string()).collect();
+        let column_names: Vec<String> = stmt
+            .column_names()
+            .iter()
+            .map(|s| (*s).to_string())
+            .collect();
         let mut rows_out = Vec::new();
         let mut rows = stmt.query(refs.as_slice())?;
         while let Some(row) = rows.next()? {
@@ -126,7 +130,10 @@ impl StorageEngine for SqliteStorage {
             }
             rows_out.push(out_row);
         }
-        Ok(QueryResult { columns: column_names, rows: rows_out })
+        Ok(QueryResult {
+            columns: column_names,
+            rows: rows_out,
+        })
     }
 
     fn begin(&self) -> Result<()> {
@@ -166,7 +173,10 @@ impl StorageEngine for SqliteStorage {
                     })
                 })?
                 .collect::<std::result::Result<Vec<_>, _>>()?;
-            tables.push(TableInfo { name, columns: cols });
+            tables.push(TableInfo {
+                name,
+                columns: cols,
+            });
         }
         Ok(tables)
     }
@@ -192,12 +202,19 @@ mod tests {
     #[test]
     fn sqlite_basic_round_trip() {
         let db = SqliteStorage::open_in_memory().unwrap();
-        db.execute("CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT NOT NULL, qty INTEGER)", &[]).unwrap();
-        db.execute("INSERT INTO items (name, qty) VALUES (?1, ?2)", &[
-            SqlValue::Text("Widget".to_string()),
-            SqlValue::Integer(3),
-        ]).unwrap();
-        let res = db.query("SELECT id, name, qty FROM items ORDER BY id", &[]).unwrap();
+        db.execute(
+            "CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT NOT NULL, qty INTEGER)",
+            &[],
+        )
+        .unwrap();
+        db.execute(
+            "INSERT INTO items (name, qty) VALUES (?1, ?2)",
+            &[SqlValue::Text("Widget".to_string()), SqlValue::Integer(3)],
+        )
+        .unwrap();
+        let res = db
+            .query("SELECT id, name, qty FROM items ORDER BY id", &[])
+            .unwrap();
         assert_eq!(res.columns, vec!["id", "name", "qty"]);
         assert_eq!(res.rows.len(), 1);
         assert_eq!(res.rows[0][1], SqlValue::Text("Widget".to_string()));

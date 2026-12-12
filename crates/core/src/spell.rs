@@ -1,4 +1,4 @@
-﻿use std::fs;
+use std::fs;
 use std::path::Path;
 
 /// Deterministic, offline spell checking helpers.
@@ -15,14 +15,18 @@ pub struct SpellChecker {
 
 impl SpellChecker {
     #[must_use]
-    pub fn new() -> Self { Self::default() }
+    pub fn new() -> Self {
+        Self::default()
+    }
 
     pub fn load_word_list(&mut self, path: &Path) -> Result<usize> {
         let text = fs::read_to_string(path)?;
         let mut count = 0usize;
         for line in text.lines() {
             let w = line.trim();
-            if w.is_empty() || w.starts_with('#') { continue; }
+            if w.is_empty() || w.starts_with('#') {
+                continue;
+            }
             self.words.insert(w.to_lowercase());
             count += 1;
         }
@@ -31,8 +35,12 @@ impl SpellChecker {
 
     #[must_use]
     pub fn is_correct(&self, word: &str) -> bool {
-        if word.is_empty() { return true; }
-        if word.chars().all(|c| !c.is_alphabetic()) { return true; }
+        if word.is_empty() {
+            return true;
+        }
+        if word.chars().all(|c| !c.is_alphabetic()) {
+            return true;
+        }
         self.words.contains(&word.to_lowercase())
     }
 
@@ -43,7 +51,9 @@ impl SpellChecker {
         let mut out: Vec<String> = self
             .words
             .iter()
-            .filter(|w| w.starts_with(&needle) || needle.starts_with(w.as_str()) || w.contains(&needle))
+            .filter(|w| {
+                w.starts_with(&needle) || needle.starts_with(w.as_str()) || w.contains(&needle)
+            })
             .take(limit)
             .cloned()
             .collect();
@@ -63,7 +73,6 @@ mod tests {
         s.words.insert("world".into());
         assert!(s.is_correct("Hello"));
         assert!(!s.is_correct("helo"));
-        assert!(!s.suggestions("hel", 5).is_empty());
+        assert_ne!(s.suggestions("hel", 5).len(), 0);
     }
 }
-

@@ -1,4 +1,4 @@
-﻿use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize};
 
 /// A minimal shared document model. App-specific models extend this via
 /// typed content payloads serialized inside the container.
@@ -51,7 +51,12 @@ pub struct Sheet {
 
 impl Default for Sheet {
     fn default() -> Self {
-        Self { name: "Sheet1".to_string(), columns: 256, rows: 1024, cells: Vec::new() }
+        Self {
+            name: "Sheet1".to_string(),
+            columns: 256,
+            rows: 1024,
+            cells: Vec::new(),
+        }
     }
 }
 
@@ -95,8 +100,20 @@ pub struct Slide {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum SlideElement {
-    TextBox { x: f64, y: f64, w: f64, h: f64, text: String },
-    Image { x: f64, y: f64, w: f64, h: f64, resource: String },
+    TextBox {
+        x: f64,
+        y: f64,
+        w: f64,
+        h: f64,
+        text: String,
+    },
+    Image {
+        x: f64,
+        y: f64,
+        w: f64,
+        h: f64,
+        resource: String,
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
@@ -116,8 +133,20 @@ pub struct DtpPage {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum DtpFrame {
-    Text { x: f64, y: f64, w: f64, h: f64, text: String },
-    Image { x: f64, y: f64, w: f64, h: f64, resource: String },
+    Text {
+        x: f64,
+        y: f64,
+        w: f64,
+        h: f64,
+        text: String,
+    },
+    Image {
+        x: f64,
+        y: f64,
+        w: f64,
+        h: f64,
+        resource: String,
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
@@ -142,10 +171,34 @@ pub struct VectorLayer {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum VectorObject {
-    Rect { x: f64, y: f64, w: f64, h: f64, fill: Option<String>, stroke: Option<String> },
-    Ellipse { cx: f64, cy: f64, rx: f64, ry: f64, fill: Option<String>, stroke: Option<String> },
-    Path { d: String, fill: Option<String>, stroke: Option<String> },
-    Text { x: f64, y: f64, text: String, font_family: String, font_size: f64 },
+    Rect {
+        x: f64,
+        y: f64,
+        w: f64,
+        h: f64,
+        fill: Option<String>,
+        stroke: Option<String>,
+    },
+    Ellipse {
+        cx: f64,
+        cy: f64,
+        rx: f64,
+        ry: f64,
+        fill: Option<String>,
+        stroke: Option<String>,
+    },
+    Path {
+        d: String,
+        fill: Option<String>,
+        stroke: Option<String>,
+    },
+    Text {
+        x: f64,
+        y: f64,
+        text: String,
+        font_family: String,
+        font_size: f64,
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]

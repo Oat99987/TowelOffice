@@ -1,6 +1,6 @@
-﻿use quick_xml::events::Event;
+use quick_xml::events::Event;
 use quick_xml::Reader;
-use std::io::{Cursor, Write};
+use std::io::{Cursor, Read, Write};
 use zip::write::SimpleFileOptions;
 
 use crate::document::{Paragraph, Run, WriterDocument};
@@ -12,8 +12,9 @@ pub fn import_odt_bytes(bytes: &[u8]) -> Result<WriterDocument> {
     let mut archive = zip::ZipArchive::new(Cursor::new(bytes))?;
     let mut content = String::new();
     {
-        let mut file = archive.by_name("content.xml").map_err(|_| CoreError::InvalidContainer("ODT missing content.xml".into()))?;
-        use std::io::Read;
+        let mut file = archive
+            .by_name("content.xml")
+            .map_err(|_| CoreError::InvalidContainer("ODT missing content.xml".into()))?;
         file.read_to_string(&mut content)?;
     }
     parse_odt_content(&content)
@@ -34,7 +35,10 @@ fn parse_odt_content(xml: &str) -> Result<WriterDocument> {
                 let n = String::from_utf8_lossy(e.name().as_ref()).to_string();
                 if n == "text:p" || n == "text:h" {
                     in_para = true;
-                    cur_para = Some(Paragraph { style: "Normal".into(), runs: Vec::new() });
+                    cur_para = Some(Paragraph {
+                        style: "Normal".into(),
+                        runs: Vec::new(),
+                    });
                     cur_text.clear();
                 }
             }
@@ -43,10 +47,18 @@ fn parse_odt_content(xml: &str) -> Result<WriterDocument> {
                 if n == "text:p" || n == "text:h" {
                     if let Some(mut p) = cur_para.take() {
                         if !cur_text.is_empty() {
-                            p.runs.push(Run { text: cur_text.clone(), ..Default::default() });
+                            p.runs.push(Run {
+                                text: cur_text.clone(),
+                                ..Default::default()
+                            });
                             cur_text.clear();
                         }
-                        if p.runs.is_empty() { p.runs.push(Run { text: String::new(), ..Default::default() }); }
+                        if p.runs.is_empty() {
+                            p.runs.push(Run {
+                                text: String::new(),
+                                ..Default::default()
+                            });
+                        }
                         doc.paragraphs.push(p);
                     }
                     in_para = false;
@@ -65,26 +77,35 @@ fn parse_odt_content(xml: &str) -> Result<WriterDocument> {
         buf.clear();
     }
     if doc.paragraphs.is_empty() {
-        doc.paragraphs.push(Paragraph { style: "Normal".into(), runs: vec![Run { text: String::new(), ..Default::default() }] });
+        doc.paragraphs.push(Paragraph {
+            style: "Normal".into(),
+            runs: vec![Run {
+                text: String::new(),
+                ..Default::default()
+            }],
+        });
     }
     Ok(doc)
 }
 
-/// Export a WriterDocument to a minimal ODT.
+/// Export a `WriterDocument` to a minimal ODT.
 pub fn export_odt_bytes(doc: &WriterDocument) -> Result<Vec<u8>> {
     let mut buf = Cursor::new(Vec::new());
     {
         let mut zip = zip::ZipWriter::new(&mut buf);
-        let stored = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+        let stored =
+            SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
         let def = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
         zip.start_file("mimetype", stored)?;
         zip.write_all(b"application/vnd.oasis.opendocument.text")?;
 
         zip.start_file("content.xml", def)?;
-        let mut body = String::from(r#"<?xml version="1.0" encoding="UTF-8"?>
+        let mut body = String::from(
+            r#"<?xml version="1.0" encoding="UTF-8"?>
 <office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
  xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0">
-<office:body><office:text>"#);
+<office:body><office:text>"#,
+        );
         for para in &doc.paragraphs {
             body.push_str("<text:p>");
             for run in &para.runs {
@@ -114,8 +135,9 @@ pub fn import_docx_bytes(bytes: &[u8]) -> Result<WriterDocument> {
     let mut archive = zip::ZipArchive::new(Cursor::new(bytes))?;
     let mut content = String::new();
     {
-        let mut file = archive.by_name("word/document.xml").map_err(|_| CoreError::InvalidContainer("DOCX missing word/document.xml".into()))?;
-        use std::io::Read;
+        let mut file = archive
+            .by_name("word/document.xml")
+            .map_err(|_| CoreError::InvalidContainer("DOCX missing word/document.xml".into()))?;
         file.read_to_string(&mut content)?;
     }
     parse_docx_document(&content)
@@ -133,11 +155,20 @@ fn parse_docx_document(xml: &str) -> Result<WriterDocument> {
 
     loop {
         match reader.read_event_into(&mut buf) {
-            Ok(Event::Start(e)) | Ok(Event::Empty(e)) => {
+            Ok(Event::Start(e) | Event::Empty(e)) => {
                 let n = String::from_utf8_lossy(e.name().as_ref()).to_string();
                 match n.as_str() {
-                    "w:p" => { in_para = true; cur_para = Some(Paragraph { style: "Normal".into(), runs: Vec::new() }); cur_text.clear(); }
-                    "w:t" => { in_text = true; }
+                    "w:p" => {
+                        in_para = true;
+                        cur_para = Some(Paragraph {
+                            style: "Normal".into(),
+                            runs: Vec::new(),
+                        });
+                        cur_text.clear();
+                    }
+                    "w:t" => {
+                        in_text = true;
+                    }
                     _ => {}
                 }
             }
@@ -146,13 +177,26 @@ fn parse_docx_document(xml: &str) -> Result<WriterDocument> {
                 match n.as_str() {
                     "w:p" => {
                         if let Some(mut p) = cur_para.take() {
-                            if !cur_text.is_empty() { p.runs.push(Run { text: cur_text.clone(), ..Default::default() }); cur_text.clear(); }
-                            if p.runs.is_empty() { p.runs.push(Run { text: String::new(), ..Default::default() }); }
+                            if !cur_text.is_empty() {
+                                p.runs.push(Run {
+                                    text: cur_text.clone(),
+                                    ..Default::default()
+                                });
+                                cur_text.clear();
+                            }
+                            if p.runs.is_empty() {
+                                p.runs.push(Run {
+                                    text: String::new(),
+                                    ..Default::default()
+                                });
+                            }
                             doc.paragraphs.push(p);
                         }
                         in_para = false;
                     }
-                    "w:t" => { in_text = false; }
+                    "w:t" => {
+                        in_text = false;
+                    }
                     _ => {}
                 }
             }
@@ -169,12 +213,18 @@ fn parse_docx_document(xml: &str) -> Result<WriterDocument> {
         buf.clear();
     }
     if doc.paragraphs.is_empty() {
-        doc.paragraphs.push(Paragraph { style: "Normal".into(), runs: vec![Run { text: String::new(), ..Default::default() }] });
+        doc.paragraphs.push(Paragraph {
+            style: "Normal".into(),
+            runs: vec![Run {
+                text: String::new(),
+                ..Default::default()
+            }],
+        });
     }
     Ok(doc)
 }
 
-/// Export a WriterDocument to a minimal DOCX.
+/// Export a `WriterDocument` to a minimal DOCX.
 pub fn export_docx_bytes(doc: &WriterDocument) -> Result<Vec<u8>> {
     let mut buf = Cursor::new(Vec::new());
     {
@@ -195,8 +245,10 @@ pub fn export_docx_bytes(doc: &WriterDocument) -> Result<Vec<u8>> {
 </Relationships>"#)?;
         zip.add_directory("word/", def)?;
         zip.start_file("word/document.xml", def)?;
-        let mut body = String::from(r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>"#);
+        let mut body = String::from(
+            r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>"#,
+        );
         for para in &doc.paragraphs {
             body.push_str("<w:p><w:r><w:t xml:space=\"preserve\">");
             for run in &para.runs {
@@ -204,7 +256,9 @@ pub fn export_docx_bytes(doc: &WriterDocument) -> Result<Vec<u8>> {
             }
             body.push_str("</w:t></w:r></w:p>");
         }
-        body.push_str(r#"<w:sectPr><w:pgSz w:w="11906" w:h="16838"/></w:sectPr></w:body></w:document>"#);
+        body.push_str(
+            r#"<w:sectPr><w:pgSz w:w="11906" w:h="16838"/></w:sectPr></w:body></w:document>"#,
+        );
         zip.write_all(body.as_bytes())?;
         zip.finish()?;
     }
@@ -212,6 +266,9 @@ pub fn export_docx_bytes(doc: &WriterDocument) -> Result<Vec<u8>> {
 }
 
 fn xml_escape(s: &str) -> String {
-    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\'', "&apos;")
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&apos;")
 }
-

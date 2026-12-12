@@ -7,7 +7,10 @@ documentation = true
 header = "/* TowelOffice FFI - generated header. Regenerate with cbindgen. */"
 
 [export]
-prefix = "Towel"
+# Types are already named `Towel*` and constants `TOWEL_*` in the crate, so no
+# export prefix is applied. This keeps the generated names identical to the
+# committed header and the names used by the C++ apps.
+include = []
 
 [parse]
 parse_deps = false

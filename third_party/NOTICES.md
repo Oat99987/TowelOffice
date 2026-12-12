@@ -41,7 +41,8 @@ Font license texts are shipped in `installer/resources/licenses/fonts/`. Font bi
 
 Bundled spell-check dictionaries and their licenses are tracked in `dictionaries/data/README.md` and shipped alongside the data.
 
-The starter English word list at `installer/resources/dictionaries/en_US.txt` is a hand-curated list of common English words and TowelOffice terminology released under CC0-1.0 / public domain. It is a deterministic offline fallback; release packaging may replace it with a full Hunspell-compatible dictionary (with its own license file).
+- English (United States): `dictionaries/data/en_US.aff` and `en_US.dic`, derived from SCOWL and repackaged by the `wooorm/dictionaries` project. Licensed under MIT AND BSD; the full notice is in `dictionaries/data/en_US.LICENSE.txt`. Both licenses are GPLv3-compatible.
+- `installer/resources/dictionaries/en_US.txt` is generated from that pair by `scripts/generate_dictionaries.py`. It is a deterministic offline word list (no Hunspell runtime, no network access).
 
 ## Notes
 

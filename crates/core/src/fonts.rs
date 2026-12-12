@@ -1,4 +1,4 @@
-﻿use std::fs;
+use std::fs;
 use std::path::Path;
 
 use ttf_parser::Face;
@@ -14,7 +14,8 @@ pub struct FontInfo {
 }
 
 pub fn inspect_font_bytes(data: &[u8]) -> Result<FontInfo> {
-    let face = Face::parse(data, 0).map_err(|e| CoreError::InvalidArgument(format!("font parse error: {e}")))?;
+    let face = Face::parse(data, 0)
+        .map_err(|e| CoreError::InvalidArgument(format!("font parse error: {e}")))?;
     let family = face
         .names()
         .into_iter()

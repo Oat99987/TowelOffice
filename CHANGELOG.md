@@ -25,3 +25,21 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 - Database SQL workbench with schema/results views, Save/Save As, CSV import/export, and recent files.
 - Installer with user-initiated GitHub-only HTTPS downloads, per-file SHA-256 verification, staging, rollback, and direct-package checksum display.
 - Bundled starter English word list, font/license/i18n resource hooks, and offline translation loading.
+
+### Changed (2026-12-12)
+- Replaced the starter word list with a generated SCOWL-derived `en_US` word
+  list (88,414 surface forms) and added `scripts/generate_dictionaries.py`,
+  `dictionaries/tools/validate_dictionaries.py`, and the vendored Hunspell
+  source pair with its MIT/BSD notice.
+- Made CMake's `LinguistTools` component optional and added
+  `TOWELOFFICE_PREBUILT_FFI`/`TOWELOFFICE_PREBUILT_FFI_DIR` for toolchains that
+  link an already-built FFI library.
+- Added the common UI headers to the Qt AUTOMOC target so `AppWindow`'s
+  metaobject is generated on GCC/MinGW as well as MSVC.
+- Fixed private destructors in Writer/Spreadsheet and a missing `QStatusBar`
+  include in Launcher.
+- The cbindgen config no longer applies a redundant `Towel` prefix, so the
+  committed header matches the generator and the C++ code's names.
+- Cleaned clippy pedantic findings across the Rust core and FFI and verified
+  fmt/clippy/test, the full Qt build, and the C++ smoke test with GCC 16.2 +
+  Qt 6.12 (MinGW) and Rust 1.100 GNU.

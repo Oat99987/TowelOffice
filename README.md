@@ -9,7 +9,9 @@ This repository contains the full suite: a shared Rust core, a C ABI boundary, Q
 See [docs/status.md](docs/status.md) for an honest implemented-vs-remaining breakdown.
 
 
-This is an initial v0.1.0 foundation. The repository layout, licensing, core crate boundaries, file-format skeleton, build scripts, and app shells are in place. Feature work is implemented incrementally on top of this baseline.
+This is a working v0.1.0 foundation. The Rust core, C ABI, Qt apps, offline
+dictionary, build scripts, packaging, and tests are implemented; the remaining
+fidelity gaps are listed in the status document.
 
 ## Platforms
 

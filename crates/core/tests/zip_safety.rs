@@ -1,4 +1,4 @@
-﻿use std::io::{Cursor, Write};
+use std::io::{Cursor, Write};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
 
@@ -12,7 +12,8 @@ fn rejects_zip_slip_entry() {
         let mut zip = ZipWriter::new(&mut out);
         let stored = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
         zip.start_file("mimetype", stored).unwrap();
-        zip.write_all(b"application/vnd.toweloffice.writer+zip").unwrap();
+        zip.write_all(b"application/vnd.toweloffice.writer+zip")
+            .unwrap();
         let deflated = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
         zip.start_file("../evil.txt", deflated).unwrap();
         zip.write_all(b"bad").unwrap();

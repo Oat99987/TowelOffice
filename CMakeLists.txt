@@ -14,6 +14,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(TOWELOFFICE_BUILD_TESTS "Build C++ tests" ON)
 option(TOWELOFFICE_BUILD_INSTALLER "Build the installer" ON)
+option(TOWELOFFICE_PREBUILT_FFI "Link a prebuilt toweloffice_ffi library instead of building it with Corrosion" OFF)
+set(TOWELOFFICE_PREBUILT_FFI_DIR "" CACHE PATH "Directory containing prebuilt toweloffice_ffi.dll/.so and its import library")
 
 if(MSVC)
   add_compile_options(/W4 /permissive- /Zc:__cplusplus /utf-8)
@@ -30,26 +32,70 @@ endif()
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 
-include(FetchContent)
+if(TOWELOFFICE_PREBUILT_FFI)
+  if(NOT TOWELOFFICE_PREBUILT_FFI_DIR OR NOT IS_DIRECTORY "${TOWELOFFICE_PREBUILT_FFI_DIR}")
+    message(FATAL_ERROR "TOWELOFFICE_PREBUILT_FFI is ON but TOWELOFFICE_PREBUILT_FFI_DIR is not a directory")
+  endif()
 
-# Corrosion: integrate Cargo/Rust into CMake.
-FetchContent_Declare(
-  Corrosion
-  GIT_REPOSITORY https://github.com/corrosion-rs/corrosion.git
-  GIT_TAG v0.5.1
-)
-FetchContent_MakeAvailable(Corrosion)
+  if(WIN32)
+    file(GLOB _towel_ffi_runtime "${TOWELOFFICE_PREBUILT_FFI_DIR}/toweloffice_ffi.dll")
+    file(GLOB _towel_ffi_implib
+      "${TOWELOFFICE_PREBUILT_FFI_DIR}/toweloffice_ffi.dll.lib"
+      "${TOWELOFFICE_PREBUILT_FFI_DIR}/toweloffice_ffi.lib"
+      "${TOWELOFFICE_PREBUILT_FFI_DIR}/libtoweloffice_ffi.dll.a"
+    )
+  else()
+    file(GLOB _towel_ffi_runtime "${TOWELOFFICE_PREBUILT_FFI_DIR}/libtoweloffice_ffi.so")
+    set(_towel_ffi_implib "${_towel_ffi_runtime}")
+  endif()
 
-# Import the Rust workspace. The FFI crate produces a cdylib/staticlib we link to.
-corrosion_import_crate(
-  MANIFEST_PATH "${CMAKE_CURRENT_SOURCE_DIR}/Cargo.toml"
-  CRATES toweloffice-ffi
-)
+  list(LENGTH _towel_ffi_runtime _towel_ffi_runtime_len)
+  if(_towel_ffi_runtime_len EQUAL 0)
+    message(FATAL_ERROR "No toweloffice_ffi runtime library found in ${TOWELOFFICE_PREBUILT_FFI_DIR}")
+  endif()
+  list(GET _towel_ffi_runtime 0 _towel_ffi_runtime)
+  list(LENGTH _towel_ffi_implib _towel_ffi_implib_len)
+  if(_towel_ffi_implib_len GREATER 0)
+    list(GET _towel_ffi_implib 0 _towel_ffi_implib)
+  else()
+    set(_towel_ffi_implib "${_towel_ffi_runtime}")
+  endif()
+
+  add_library(toweloffice_ffi SHARED IMPORTED)
+  set_target_properties(toweloffice_ffi PROPERTIES
+    IMPORTED_LOCATION "${_towel_ffi_runtime}"
+    IMPORTED_IMPLIB "${_towel_ffi_implib}"
+  )
+  message(STATUS "Using prebuilt TowelOffice FFI: ${_towel_ffi_runtime}")
+else()
+  include(FetchContent)
+
+  # Corrosion: integrate Cargo/Rust into CMake.
+  FetchContent_Declare(
+    Corrosion
+    GIT_REPOSITORY https://github.com/corrosion-rs/corrosion.git
+    GIT_TAG v0.5.1
+  )
+  FetchContent_MakeAvailable(Corrosion)
+
+  # Import the Rust workspace. The FFI crate produces a cdylib/staticlib we link to.
+  corrosion_import_crate(
+    MANIFEST_PATH "${CMAKE_CURRENT_SOURCE_DIR}/Cargo.toml"
+    CRATES toweloffice-ffi
+  )
+endif()
 
 # Generated/bundled C header for the FFI.
 set(TOWELOFFICE_FFI_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/crates/ffi/include")
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets PrintSupport Svg SvgWidgets LinguistTools)
+if(TOWELOFFICE_PREBUILT_FFI)
+  install(FILES "${_towel_ffi_runtime}" DESTINATION bin)
+endif()
+
+find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets PrintSupport Svg SvgWidgets)
+# LinguistTools is only needed to regenerate .qm translations and is not
+# required to build the apps; some distributions package it separately.
+find_package(Qt6 6.5 QUIET COMPONENTS LinguistTools)
 # The installer is the only component allowed to use the network, so the
 # Network module is optional for the editor apps.
 find_package(Qt6 6.5 QUIET COMPONENTS Network)

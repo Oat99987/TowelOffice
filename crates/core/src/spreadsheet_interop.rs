@@ -1,11 +1,13 @@
 //! Spreadsheet interchange: minimal, dependency-light XLSX and ODS readers/writers.
 //!
 //! These routines intentionally emit and accept the smallest valid package for
-//! the subset of spreadsheet features TowelOffice stores in its document model:
+//! the subset of spreadsheet features `TowelOffice` stores in its document model:
 //! sheets with text, numeric, boolean, and empty cells. No macros, no external
 //! links, no network references.
 #![allow(clippy::uninlined_format_args)]
 #![allow(clippy::too_many_lines)]
+#![allow(clippy::format_push_string)]
+#![allow(clippy::format_collect)]
 
 use std::collections::BTreeMap;
 use std::io::{Cursor, Read, Write};
@@ -19,17 +21,29 @@ use crate::document::{Cell, CellValue, Sheet, SpreadsheetDocument};
 use crate::error::{CoreError, Result};
 
 fn options(deflate: bool) -> SimpleFileOptions {
-    let method = if deflate { CompressionMethod::Deflated } else { CompressionMethod::Stored };
+    let method = if deflate {
+        CompressionMethod::Deflated
+    } else {
+        CompressionMethod::Stored
+    };
     SimpleFileOptions::default().compression_method(method)
 }
 
-fn add_stored<W: Write + std::io::Seek>(zip: &mut ZipWriter<W>, name: &str, data: &[u8]) -> Result<()> {
+fn add_stored<W: Write + std::io::Seek>(
+    zip: &mut ZipWriter<W>,
+    name: &str,
+    data: &[u8],
+) -> Result<()> {
     zip.start_file(name, options(false))?;
     zip.write_all(data)?;
     Ok(())
 }
 
-fn add_deflated<W: Write + std::io::Seek>(zip: &mut ZipWriter<W>, name: &str, data: &[u8]) -> Result<()> {
+fn add_deflated<W: Write + std::io::Seek>(
+    zip: &mut ZipWriter<W>,
+    name: &str,
+    data: &[u8],
+) -> Result<()> {
     zip.start_file(name, options(true))?;
     zip.write_all(data)?;
     Ok(())
@@ -76,7 +90,6 @@ fn xlsx_cell_xml(cell: &Cell) -> String {
     if let Some(formula) = cell.formula.as_deref().and_then(|f| f.strip_prefix('=')) {
         let formula = xml_escape(formula);
         return match &cell.value {
-            CellValue::Empty => format!("<c r=\"{r}\"><f>{formula}</f></c>"),
             CellValue::Text(t) => format!(
                 "<c r=\"{r}\" t=\"str\"><f>{formula}</f><v>{}</v></c>",
                 xml_escape(t)
@@ -88,7 +101,9 @@ fn xlsx_cell_xml(cell: &Cell) -> String {
                 "<c r=\"{r}\" t=\"b\"><f>{formula}</f><v>{}</v></c>",
                 u8::from(*b)
             ),
-            CellValue::Number(_) => format!("<c r=\"{r}\"><f>{formula}</f></c>"),
+            CellValue::Empty | CellValue::Number(_) => {
+                format!("<c r=\"{r}\"><f>{formula}</f></c>")
+            }
         };
     }
     match &cell.value {
@@ -194,11 +209,19 @@ xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">
         ));
     }
     workbook_rels.push_str("</Relationships>");
-    add_deflated(&mut zip, "xl/_rels/workbook.xml.rels", workbook_rels.as_bytes())?;
+    add_deflated(
+        &mut zip,
+        "xl/_rels/workbook.xml.rels",
+        workbook_rels.as_bytes(),
+    )?;
 
     for (i, sheet) in doc.sheets.iter().enumerate() {
         let xml = xlsx_sheet_xml(sheet);
-        add_deflated(&mut zip, &format!("xl/worksheets/sheet{}.xml", i + 1), xml.as_bytes())?;
+        add_deflated(
+            &mut zip,
+            &format!("xl/worksheets/sheet{}.xml", i + 1),
+            xml.as_bytes(),
+        )?;
     }
 
     zip.finish()?;
@@ -260,10 +283,13 @@ fn ods_sheet_xml(sheet: &Sheet) -> String {
         }
         body.push_str("</table:table-row>");
     }
-    format!("<table:table table:name=\"{}\">{body}</table:table>", xml_escape(&sheet.name))
+    format!(
+        "<table:table table:name=\"{}\">{body}</table:table>",
+        xml_escape(&sheet.name)
+    )
 }
 
-/// Write a minimal OpenDocument Spreadsheet package.
+/// Write a minimal `OpenDocument` Spreadsheet package.
 pub fn export_ods_bytes(doc: &SpreadsheetDocument) -> Result<Vec<u8>> {
     let mut buffer = Cursor::new(Vec::new());
     let mut zip = ZipWriter::new(&mut buffer);
@@ -364,7 +390,9 @@ fn parse_column_index(letters: &str) -> Option<u32> {
         if !ch.is_ascii_uppercase() {
             return None;
         }
-        col = col.checked_mul(26)?.checked_add((ch as u32) - ('A' as u32) + 1)?;
+        col = col
+            .checked_mul(26)?
+            .checked_add((ch as u32) - ('A' as u32) + 1)?;
     }
     Some(col.saturating_sub(1))
 }
@@ -416,8 +444,7 @@ fn parse_shared_strings(xml: &str) -> Vec<String> {
                     // empty text node
                 }
             }
-            Ok(Event::Eof) => break,
-            Err(_) => break,
+            Ok(Event::Eof) | Err(_) => break,
             _ => {}
         }
         buf.clear();
@@ -473,7 +500,13 @@ fn xlsx_sheet_cells(xml: &str, shared: &[String]) -> Vec<Cell> {
                                 Err(_) => CellValue::Text(value_text.clone()),
                             }
                         };
-                        cells.push(Cell { row, col, value, formula: None, format: None });
+                        cells.push(Cell {
+                            row,
+                            col,
+                            value,
+                            formula: None,
+                            format: None,
+                        });
                     }
                 } else if name == b"v" {
                     in_v = false;
@@ -489,13 +522,17 @@ fn xlsx_sheet_cells(xml: &str, shared: &[String]) -> Vec<Cell> {
                     inline_text.push_str(&decoded);
                 }
             }
-            Ok(Event::Eof) => break,
-            Err(_) => break,
+            Ok(Event::Eof) | Err(_) => break,
             _ => {}
         }
         buf.clear();
     }
     cells
+}
+
+struct SheetRef {
+    name: String,
+    rid: String,
 }
 
 /// Read a minimal XLSX workbook. Supports multiple sheets, inline/shared
@@ -516,7 +553,7 @@ pub fn import_xlsx_bytes(bytes: &[u8]) -> Result<SpreadsheetDocument> {
         let mut buf = Vec::new();
         loop {
             match reader.read_event_into(&mut buf) {
-                Ok(Event::Start(e)) | Ok(Event::Empty(e)) => {
+                Ok(Event::Start(e) | Event::Empty(e)) => {
                     if e.name().as_ref() == b"Relationship" {
                         if let (Some(id), Some(target)) =
                             (attr_value(&e, b"Id"), attr_value(&e, b"Target"))
@@ -525,29 +562,23 @@ pub fn import_xlsx_bytes(bytes: &[u8]) -> Result<SpreadsheetDocument> {
                         }
                     }
                 }
-                Ok(Event::Eof) => break,
-                Err(_) => break,
+                Ok(Event::Eof) | Err(_) => break,
                 _ => {}
             }
             buf.clear();
         }
     }
 
-    struct SheetRef {
-        name: String,
-        rid: String,
-    }
-    let mut refs: Vec<SheetRef> = Vec::new();
+    let mut sheet_refs: Vec<SheetRef> = Vec::new();
     {
         let mut reader = Reader::from_str(&workbook);
         let mut buf = Vec::new();
         loop {
             match reader.read_event_into(&mut buf) {
-                Ok(Event::Start(e)) | Ok(Event::Empty(e)) => {
+                Ok(Event::Start(e) | Event::Empty(e)) => {
                     if e.name().as_ref() == b"sheet" {
-                        let name = attr_value(&e, b"name").unwrap_or_else(|| {
-                            format!("Sheet{}", refs.len() + 1)
-                        });
+                        let name = attr_value(&e, b"name")
+                            .unwrap_or_else(|| format!("Sheet{}", sheet_refs.len() + 1));
                         let rid = attr_value(&e, b"r:id")
                             .or_else(|| {
                                 e.attributes().flatten().find_map(|a| {
@@ -560,23 +591,25 @@ pub fn import_xlsx_bytes(bytes: &[u8]) -> Result<SpreadsheetDocument> {
                                 })
                             })
                             .unwrap_or_default();
-                        refs.push(SheetRef { name, rid });
+                        sheet_refs.push(SheetRef { name, rid });
                     }
                 }
-                Ok(Event::Eof) => break,
-                Err(_) => break,
+                Ok(Event::Eof) | Err(_) => break,
                 _ => {}
             }
             buf.clear();
         }
     }
 
-    if refs.is_empty() {
-        refs.push(SheetRef { name: "Sheet1".into(), rid: String::new() });
+    if sheet_refs.is_empty() {
+        sheet_refs.push(SheetRef {
+            name: "Sheet1".into(),
+            rid: String::new(),
+        });
     }
 
     let mut sheets = Vec::new();
-    for (index, sheet_ref) in refs.iter().enumerate() {
+    for (index, sheet_ref) in sheet_refs.iter().enumerate() {
         let target = rel_map
             .get(&sheet_ref.rid)
             .cloned()
@@ -591,7 +624,12 @@ pub fn import_xlsx_bytes(bytes: &[u8]) -> Result<SpreadsheetDocument> {
         let cells = xlsx_sheet_cells(&xml, &shared);
         let columns = cells.iter().map(|c| c.col + 1).max().unwrap_or(26).max(1);
         let rows = cells.iter().map(|c| c.row + 1).max().unwrap_or(100).max(1);
-        sheets.push(Sheet { name: sheet_ref.name.clone(), columns, rows, cells });
+        sheets.push(Sheet {
+            name: sheet_ref.name.clone(),
+            columns,
+            rows,
+            cells,
+        });
     }
 
     Ok(SpreadsheetDocument { sheets })
@@ -636,8 +674,7 @@ pub fn import_ods_bytes(bytes: &[u8]) -> Result<SpreadsheetDocument> {
                 } else if name == b"table:table-row" {
                     col = 0;
                 } else if name == b"table:table-cell" {
-                    cell_value_type =
-                        attr_value(&e, b"office:value-type").unwrap_or_default();
+                    cell_value_type = attr_value(&e, b"office:value-type").unwrap_or_default();
                     cell_value = attr_value(&e, b"office:value").unwrap_or_default();
                     cell_bool = attr_value(&e, b"office:boolean-value").unwrap_or_default();
                     let repeat = attr_value(&e, b"table:number-columns-repeated")
@@ -660,8 +697,7 @@ pub fn import_ods_bytes(bytes: &[u8]) -> Result<SpreadsheetDocument> {
                         let value = match cell_value_type.as_str() {
                             "float" | "currency" | "percentage" => cell_value
                                 .parse::<f64>()
-                                .map(CellValue::Number)
-                                .unwrap_or(CellValue::Empty),
+                                .map_or(CellValue::Empty, CellValue::Number),
                             "boolean" => CellValue::Bool(cell_bool == "true"),
                             "string" => {
                                 if cell_text.is_empty() {
@@ -720,8 +756,7 @@ pub fn import_ods_bytes(bytes: &[u8]) -> Result<SpreadsheetDocument> {
                     col += 1;
                 }
             }
-            Ok(Event::Eof) => break,
-            Err(_) => break,
+            Ok(Event::Eof) | Err(_) => break,
             _ => {}
         }
         buf.clear();
@@ -745,12 +780,48 @@ mod tests {
                 columns: 4,
                 rows: 3,
                 cells: vec![
-                    Cell { row: 0, col: 0, value: CellValue::Text("Name".into()), formula: None, format: None },
-                    Cell { row: 0, col: 1, value: CellValue::Text("Value".into()), formula: None, format: None },
-                    Cell { row: 1, col: 0, value: CellValue::Text("Total".into()), formula: None, format: None },
-                    Cell { row: 1, col: 1, value: CellValue::Number(42.5), formula: None, format: None },
-                    Cell { row: 2, col: 1, value: CellValue::Bool(true), formula: None, format: None },
-                    Cell { row: 2, col: 0, value: CellValue::Number(3.0), formula: Some("=SUM(1,2)".into()), format: None },
+                    Cell {
+                        row: 0,
+                        col: 0,
+                        value: CellValue::Text("Name".into()),
+                        formula: None,
+                        format: None,
+                    },
+                    Cell {
+                        row: 0,
+                        col: 1,
+                        value: CellValue::Text("Value".into()),
+                        formula: None,
+                        format: None,
+                    },
+                    Cell {
+                        row: 1,
+                        col: 0,
+                        value: CellValue::Text("Total".into()),
+                        formula: None,
+                        format: None,
+                    },
+                    Cell {
+                        row: 1,
+                        col: 1,
+                        value: CellValue::Number(42.5),
+                        formula: None,
+                        format: None,
+                    },
+                    Cell {
+                        row: 2,
+                        col: 1,
+                        value: CellValue::Bool(true),
+                        formula: None,
+                        format: None,
+                    },
+                    Cell {
+                        row: 2,
+                        col: 0,
+                        value: CellValue::Number(3.0),
+                        formula: Some("=SUM(1,2)".into()),
+                        format: None,
+                    },
                 ],
             }],
         }
@@ -762,8 +833,11 @@ mod tests {
         let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).expect("zip");
         assert!(archive.by_name("[Content_Types].xml").is_ok());
         let mut sheet = String::new();
-        use std::io::Read;
-        archive.by_name("xl/worksheets/sheet1.xml").unwrap().read_to_string(&mut sheet).unwrap();
+        archive
+            .by_name("xl/worksheets/sheet1.xml")
+            .unwrap()
+            .read_to_string(&mut sheet)
+            .unwrap();
         assert!(sheet.contains("Total"));
         assert!(sheet.contains("42.5"));
         assert!(sheet.contains("<f>SUM(1,2)</f>"));
@@ -774,11 +848,18 @@ mod tests {
         let bytes = export_ods_bytes(&sample()).expect("ods export");
         let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).expect("zip");
         let mut mime = String::new();
-        use std::io::Read;
-        archive.by_name("mimetype").unwrap().read_to_string(&mut mime).unwrap();
+        archive
+            .by_name("mimetype")
+            .unwrap()
+            .read_to_string(&mut mime)
+            .unwrap();
         assert_eq!(mime, "application/vnd.oasis.opendocument.spreadsheet");
         let mut content = String::new();
-        archive.by_name("content.xml").unwrap().read_to_string(&mut content).unwrap();
+        archive
+            .by_name("content.xml")
+            .unwrap()
+            .read_to_string(&mut content)
+            .unwrap();
         assert!(content.contains("Total"));
     }
 
@@ -795,9 +876,18 @@ mod tests {
         let doc = import_xlsx_bytes(&bytes).unwrap();
         assert_eq!(doc.sheets.len(), 1);
         let sheet = &doc.sheets[0];
-        assert!(sheet.cells.iter().any(|c| matches!(&c.value, CellValue::Text(t) if t == "Total")));
-        assert!(sheet.cells.iter().any(|c| matches!(&c.value, CellValue::Number(n) if (*n - 42.5).abs() < f64::EPSILON)));
-        assert!(sheet.cells.iter().any(|c| matches!(&c.value, CellValue::Bool(true))));
+        assert!(sheet
+            .cells
+            .iter()
+            .any(|c| matches!(&c.value, CellValue::Text(t) if t == "Total")));
+        assert!(sheet
+            .cells
+            .iter()
+            .any(|c| matches!(&c.value, CellValue::Number(n) if (*n - 42.5).abs() < f64::EPSILON)));
+        assert!(sheet
+            .cells
+            .iter()
+            .any(|c| matches!(&c.value, CellValue::Bool(true))));
     }
 
     #[test]
@@ -806,8 +896,17 @@ mod tests {
         let doc = import_ods_bytes(&bytes).unwrap();
         assert_eq!(doc.sheets.len(), 1);
         let sheet = &doc.sheets[0];
-        assert!(sheet.cells.iter().any(|c| matches!(&c.value, CellValue::Text(t) if t == "Total")));
-        assert!(sheet.cells.iter().any(|c| matches!(&c.value, CellValue::Number(n) if (*n - 42.5).abs() < f64::EPSILON)));
-        assert!(sheet.cells.iter().any(|c| matches!(&c.value, CellValue::Bool(true))));
+        assert!(sheet
+            .cells
+            .iter()
+            .any(|c| matches!(&c.value, CellValue::Text(t) if t == "Total")));
+        assert!(sheet
+            .cells
+            .iter()
+            .any(|c| matches!(&c.value, CellValue::Number(n) if (*n - 42.5).abs() < f64::EPSILON)));
+        assert!(sheet
+            .cells
+            .iter()
+            .any(|c| matches!(&c.value, CellValue::Bool(true))));
     }
 }

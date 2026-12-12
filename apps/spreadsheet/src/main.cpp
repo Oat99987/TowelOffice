@@ -483,6 +483,7 @@ private:
         statusBar()->showMessage(QStringLiteral("Print job sent."));
     }
 
+public:
     ~SpreadsheetWindow() override { clearPkg(); }
 };
 }

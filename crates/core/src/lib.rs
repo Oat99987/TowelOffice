@@ -5,7 +5,7 @@
 #![allow(clippy::missing_errors_doc)]
 #![allow(clippy::must_use_candidate)]
 
-//! TowelOffice core library.
+//! `TowelOffice` core library.
 //!
 //! This crate contains all document logic and all code that touches untrusted
 //! input: container handling, serialization, document model, command system,

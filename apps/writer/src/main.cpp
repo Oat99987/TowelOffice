@@ -613,6 +613,7 @@ private:
 
     void clearPkg() { if (m_pkg) { towel_package_free(m_pkg); m_pkg = nullptr; } }
 
+public:
     ~WriterWindow() override {
         clearPkg();
         if (m_spell) towel_spell_free(m_spell);

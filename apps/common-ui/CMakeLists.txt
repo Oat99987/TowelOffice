@@ -2,6 +2,13 @@
   src/theme.cpp
   src/app_window.cpp
   src/ffi.cpp
+  include/towelcommon/app_window.h
+  include/towelcommon/canvas_doc_window.h
+  include/towelcommon/simple_doc_window.h
+  include/towelcommon/slideshow_doc_window.h
+  include/towelcommon/recent_files.h
+  include/towelcommon/theme.h
+  include/towelcommon/ffi.h
 )
 
 target_include_directories(towel_common_ui
@@ -18,3 +25,4 @@ target_link_libraries(towel_common_ui
 )
 
 target_compile_features(towel_common_ui PUBLIC cxx_std_20)
+set_target_properties(towel_common_ui PROPERTIES AUTOMOC ON AUTOUIC ON AUTORCC ON)
