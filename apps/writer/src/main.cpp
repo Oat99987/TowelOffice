@@ -353,8 +353,8 @@ private:
             if (rc == 0) {
                 QTextEdit::ExtraSelection sel;
                 QTextCursor c = m_edit->textCursor();
-                c.setPosition(m.capturedStart());
-                c.setPosition(m.capturedEnd(), QTextCursor::KeepAnchor);
+                c.setPosition(static_cast<int>(m.capturedStart()));
+                c.setPosition(static_cast<int>(m.capturedEnd()), QTextCursor::KeepAnchor);
                 QTextCharFormat f;
                 f.setUnderlineStyle(QTextCharFormat::WaveUnderline);
                 f.setUnderlineColor(QColor("#C00000"));
@@ -371,8 +371,8 @@ private:
     // ------------------------------------------------------------- counts/state
     void updateCounts() {
         const QString text = m_edit ? m_edit->toPlainText() : QString();
-        const int chars = text.size();
-        const int words = text.split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts).size();
+        const int chars = static_cast<int>(text.size());
+        const int words = static_cast<int>(text.split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts).size());
         statusBar()->showMessage(QStringLiteral("%1 words, %2 characters").arg(words).arg(chars));
     }
 

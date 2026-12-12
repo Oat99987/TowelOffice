@@ -339,7 +339,7 @@ private:
         connect(reply, &QNetworkReply::downloadProgress, this, [this](qint64 got, qint64 total) {
             if (total > 0) {
                 const int filePercent = static_cast<int>((got * 100) / total);
-                const int overall = ((m_index * 100) + filePercent) / qMax(1, m_pending.size());
+                const int overall = ((m_index * 100) + filePercent) / static_cast<int>(qMax<qsizetype>(1, m_pending.size()));
                 m_progress->setValue(overall);
             }
         });

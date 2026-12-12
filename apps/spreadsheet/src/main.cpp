@@ -161,9 +161,9 @@ private:
             QString v = cellText(row, col);
             bool ok = false; v.toDouble(&ok);
             QString lit = ok ? v : QStringLiteral("\"%1\"").arg(QString(v).replace("\"", "\"\""));
-            reps.push_back({m.capturedStart(), m.capturedLength(), lit});
+            reps.push_back({static_cast<int>(m.capturedStart()), static_cast<int>(m.capturedLength()), lit});
         }
-        for (int i = reps.size() - 1; i >= 0; --i) formula.replace(reps[i].start, reps[i].len, reps[i].val);
+        for (int i = static_cast<int>(reps.size()) - 1; i >= 0; --i) formula.replace(reps[i].start, reps[i].len, reps[i].val);
         return formula;
     }
 

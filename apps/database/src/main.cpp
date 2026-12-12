@@ -314,7 +314,7 @@ private:
         towel_string_free(json);
         const QJsonDocument doc = QJsonDocument::fromJson(bytes);
         const QJsonArray tables = doc.array();
-        m_table->setRowCount(tables.size());
+        m_table->setRowCount(static_cast<int>(tables.size()));
         for (int i = 0; i < tables.size(); ++i) {
             const QJsonObject t = tables[i].toObject();
             m_table->setItem(i, 0, new QTableWidgetItem(t.value("name").toString()));
@@ -370,11 +370,11 @@ private:
         const QJsonArray cols = obj.value("columns").toArray();
         const QJsonArray rows = obj.value("rows").toArray();
         m_results->clear();
-        m_results->setColumnCount(cols.size());
+        m_results->setColumnCount(static_cast<int>(cols.size()));
         QStringList headers;
         for (const auto& c : cols) headers << c.toString();
         m_results->setHorizontalHeaderLabels(headers);
-        m_results->setRowCount(rows.size());
+        m_results->setRowCount(static_cast<int>(rows.size()));
         for (int r = 0; r < rows.size(); ++r) {
             const QJsonArray row = rows[r].toArray();
             for (int c = 0; c < row.size(); ++c) {
